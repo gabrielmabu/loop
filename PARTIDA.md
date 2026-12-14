@@ -9,11 +9,15 @@ ter visto este loop antes: tudo que importa está nesta pasta. Sem chave, sem ca
 O GitHub é a única conta: guarda o código, mostra a evolução (Pages) e é por ele que o agente entrega.
 
 1. **Crie o repositório** (github.com › New, pode ser vazio).
-2. **Abra uma sessão de agente ligada a ele**: o Claude Code na web/app (claude.ai/code), com o GitHub conectado,
-   escolhendo esse repositório. É essa integração que faz os commits e o push. Nenhuma chave vai pro chat.
-3. **Cole este texto** (ou: "leia https://github.com/gabrielmabu/loop/blob/main/PARTIDA.md e siga") e diga o nicho.
-4. **Ligue o Pages uma vez**: no repositório, Settings › Pages › Deploy from a branch › `main`, pasta `/docs`.
-5. Opcional: uma **tarefa agendada** na mesma sessão ("de hora em hora, siga loop/rotina.md, A corrida") pra ele
+2. **Conecte o GitHub ao Claude, uma vez só**: em https://claude.ai/connect-github, entre com a conta do GitHub e
+   instale o app "Claude" escolhendo esse repositório (ou "All repositories"). É essa integração que faz os commits e
+   o push — nenhuma chave, nenhum token vai pro chat.
+3. **Abra uma sessão de agente com o repositório escolhido**: claude.ai/code (no navegador ou no app do Claude),
+   selecione o repositório e comece. Numa sessão que já está aberta, basta pedir "conecte o repositório
+   <usuário>/<nome>" — com o app instalado, o agente anexa sozinho.
+4. **Cole este texto** (ou: "leia https://github.com/gabrielmabu/loop/blob/main/PARTIDA.md e siga") e diga o nicho.
+5. **Ligue o Pages uma vez**: no repositório, Settings › Pages › Deploy from a branch › `main`, pasta `/docs`.
+6. Opcional: uma **tarefa agendada** na mesma sessão ("de hora em hora, siga loop/rotina.md, A corrida") pra ele
    continuar sozinho.
 
 Daí pra frente o dono só acompanha a página do Pages e escreve em `docs/visao.md` (pelo próprio GitHub) quando
