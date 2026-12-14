@@ -35,6 +35,14 @@ const MOLDE = `
 <details class="cw-cartao" style="margin-top:10px" open><summary>Rodadas desta corrida</summary><div data-q="rodadas"></div></details>
 <details class="cw-cartao" style="margin-top:10px"><summary>Corridas anteriores</summary><div data-q="anteriores"></div></details>
 `;
+// O "Pra ver" é um texto ("DEMO=1 npm start → /a/demo → toque em …"), não um endereço: vira texto com link só no
+// que leva a algum lugar — endereço http(s) sempre; caminho "/…" só com o app servindo a página (no Pages ele cairia
+// fora do site). Nunca href="#": esse link só voltava pro alto da página.
+function partesPraVer(texto, estatico) {
+  const t = String(texto || "");
+  if (!estatico && /^\/\S*$/.test(t.trim())) return [{ link: t.trim(), texto: t.trim() }];
+  return t.split(/(https?:\/\/[^\s)]+)/).filter(Boolean).map((p) => (/^https?:\/\//.test(p) ? { link: p, texto: p } : { texto: p }));
+}
 function montar(raiz) {
   const base = (raiz.dataset.corrida || "/corrida").replace(/\/$/, "");
   raiz.classList.add("corrida-w");
@@ -118,7 +126,7 @@ function desenhar(r) {
     x.item ? el("div", { class: "suave" }, "Trabalhando em: " + x.item) : null,
     x.texto ? el("div", {}, x.texto) : null,
     x.fim ? el("div", { class: "suave" }, [x.portao ? `Portão: ${x.portao}` : null, x.commit ? `commit ${x.commit.slice(0, 7)}` : null].filter(Boolean).join(" · ")) : null,
-    x.pra_ver ? el("div", {}, el("a", { href: x.pra_ver.startsWith("http") || x.pra_ver.startsWith("/") ? x.pra_ver : "#", target: "_blank", rel: "noopener" }, "Pra ver")) : null,
+    x.pra_ver ? el("div", {}, el("strong", {}, "Pra ver: "), ...partesPraVer(x.pra_ver, !!raiz.dataset.corridaResumo).map((p) => (p.link ? el("a", { href: p.link, target: "_blank", rel: "noopener" }, p.texto) : p.texto))) : null,
     medida(x) != null && maior ? el("div", { class: "barra" }, el("i", { style: `width:${Math.max(3, (medida(x) / maior) * 100)}%` })) : null,
     x.passos.length ? el("ol", {}, ...x.passos.slice(-8).map((p) => el("li", {}, el("span", { class: "suave" }, hora(p.hora) + " "), p.texto || ""))) : null,
   )) : [el("div", { class: "suave" }, "Nenhuma rodada nesta corrida ainda.")]));
@@ -147,6 +155,7 @@ function desenhar(r) {
   // o "há X min" anda sozinho, sem esperar evento
   setInterval(() => { if (ultimo && ultimo.agora) { ultimo.minutos_sem_noticia = Math.round((Date.now() - Date.parse(ultimo.agora.hora)) / 60000); desenhar(ultimo); } }, 30e3);
 }
+if (typeof document === "undefined") { if (typeof module === "object") module.exports = { partesPraVer }; return; }
 const estilo = document.createElement("style"); estilo.textContent = CSS; document.head.append(estilo);
 document.querySelectorAll("[data-corrida]").forEach(montar);
 })();

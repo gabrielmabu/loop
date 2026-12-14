@@ -108,6 +108,11 @@ const ROTULO_DOC = { backlog: ["Backlog", "o que vem a seguir"], diario: ["Diár
   if (ver.length) {
     document.getElementById("atalhos").replaceChildren(...ver.map((v) => { const x = typeof v === "string" ? { caminho: v } : v; return el("a", { href: x.caminho }, x.nome || x.caminho, x.faz ? el("span", {}, x.faz) : null); }));
     document.getElementById("atalhos-app").hidden = false;
+  } else if ((p.ver_sem_endereco || []).length) {
+    // o app não está publicado em lugar nenhum: link pra cá cairia fora do site — diz onde estão as telas e como abrir
+    document.getElementById("atalhos").replaceWith(el("p", { class: "suave", id: "atalhos" }, "O app ainda não tem endereço publicado (projeto.publicado.endereco), então as telas não abrem daqui. No computador: ",
+      el("code", {}, "npm start"), " e abra ", ...p.ver_sem_endereco.flatMap((c, i) => [i ? ", " : "", el("code", {}, c)]), ". Os prints de cada rodada, embaixo, mostram o app naquela versão."));
+    document.getElementById("atalhos-app").hidden = false;
   }
   if (p.repositorio) {
     const gh = `https://github.com/${p.repositorio}`;

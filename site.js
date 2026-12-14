@@ -33,6 +33,8 @@ function gerarSite(raiz = process.cwd(), cfg = lerConfig(raiz)) {
     .filter(() => pub.endereco).map((v) => ({ ...v, caminho: pub.endereco.replace(/\/$/, "") + v.caminho }));
   fs.writeFileSync(path.join(site, "projeto.json"), JSON.stringify({
     nome: (cfg.produto || {}).nome || null, nicho: (cfg.produto || {}).nicho || null, ver,
+    // sem endereço, as telas não viram link (cairiam fora do site), mas a página diz onde elas estão e como abrir
+    ...(!pub.endereco && (pub.ver || []).length ? { ver_sem_endereco: (pub.ver || []).map((v) => (typeof v === "string" ? v : v.caminho)) } : {}),
     repositorio: (cfg.projeto || {}).repositorio || null, ramo: (cfg.projeto || {}).ramo || "main", documentos: docs,
   }, null, 1) + "\n");
   gravarResumo(raiz, cfg);
