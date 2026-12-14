@@ -79,6 +79,10 @@ arquivos. Suba o repositório pro GitHub e ligue **Settings › Pages › Deploy
 a página fica em `https://<usuário>.github.io/<repositório>/`, abre no celular e se atualiza a cada commit. É a única
 conta necessária (GitHub). Rodando local: `npm start` e `/evolucao` mostram a mesma tela, ao vivo.
 
+**O app, pra tocar:** a montagem entrega uma demonstração que roda inteira no navegador (`projeto.publicado.demo`),
+e cada `registrar` publica ela em `https://<usuário>.github.io/<repositório>/app/` — "O app agora", no alto da
+página, abre as telas dali. Sem servidor e sem conta; os dados são os de demonstração e voltam ao começo ao recarregar.
+
 Hospedar o APP pra outras pessoas usarem (Render, Fly, um servidor seu) é opcional e é decisão do dono — o loop não
 precisa disso pra andar nem pra ser acompanhado.
 

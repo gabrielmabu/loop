@@ -48,7 +48,7 @@ function config({ nicho, nome, quemUsa, repositorio, ramo }) {
     projeto: {
       repositorio, dono_github: repositorio ? repositorio.split("/")[0] : null, ramo: ramo || "main",
       // endereço publicado é OPCIONAL: sem ele, o painel e a evolução funcionam no computador (npm start)
-      publicado: { endereco: null, ver: [], evolucao: "/evolucao", painel: "/corrida" },
+      publicado: { endereco: null, ver: [], evolucao: "/evolucao", painel: "/corrida", demo: { comando: null, pasta: "app" }, _demo: "o app de demonstração no Pages (sem servidor nem conta): a montagem escreve o comando que gera a versão estática em $DEMO_SAIDA" },
       documentos: { instrucoes: "CLAUDE.md", visao: "docs/visao.md", regua: "docs/regua.md", diario: "docs/diario.md", backlog: "docs/backlog.md", decisoes: "docs/decisoes", placar: "docs/decisoes/placar.md", evolucao: "docs/evolucao" },
       personas_de_teste: [],
     },
