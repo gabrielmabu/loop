@@ -17,9 +17,7 @@ O GitHub é a única conta: guarda o código, mostra a evolução (Pages) e é p
    <usuário>/<nome>" — com o app instalado, o agente anexa sozinho.
 4. **Cole este texto** (ou: "leia https://github.com/gabrielmabu/loop/blob/main/PARTIDA.md e siga") e diga o nicho.
 5. **Ligue o Pages uma vez**: no repositório, Settings › Pages › Deploy from a branch › `main`, pasta `/docs`.
-6. **Uma tarefa agendada de hora em hora** na mesma sessão: "siga loop/rotina.md, A corrida". Não é ela que dá o
-   ritmo (a corrida repete sozinha até a meta) — é a rede de segurança: quando o crédito do plano acaba no meio, a
-   corrida cai, e é a tarefa da hora seguinte que percebe (`loop corrida inicio` diz RETOMANDO) e recomeça sozinha.
+6. **A tarefa de hora em hora quem cria é o agente**, sozinho, no passo 1 abaixo — o dono não faz nada.
 
 Daí pra frente o dono só acompanha a página do Pages e escreve em `docs/visao.md` (pelo próprio GitHub) quando
 quiser mudar o rumo — o que ele escreve vence.
@@ -33,6 +31,18 @@ git init                                    # se ainda não for um repositório
 npx github:gabrielmabu/loop init "<o nicho, ex.: pet shop>"   # ou: node <pasta do loop>/cli.js init "<nicho>"
 node loop/cli.js doutor                     # o que falta neste computador, com o comando de cada coisa
 ```
+
+Logo depois, **crie você mesmo a tarefa agendada de hora em hora**, presa a ESTA sessão (que já tem o repositório),
+com a ferramenta de agendamento que você tiver (`create_trigger`, `CronCreate`, `/schedule` ou parecida), minuto
+fora do :00, com este texto:
+
+> Siga loop/rotina.md, "A corrida": `git pull`, `node loop/cli.js corrida inicio` e obedeça (ESPERAR encerra o
+> turno; RETOMANDO fecha ou guarda o que a rodada caída deixou; senão começa), e repita `node loop/cli.js proxima`
+> até PARAR.
+
+Não é ela que dá o ritmo (a corrida repete sozinha até a meta): é a rede de segurança — quando o crédito do plano
+acaba no meio, a corrida cai, e é a tarefa da hora seguinte que percebe e recomeça. Sem nenhuma ferramenta de
+agendamento, diga ao dono, numa linha, onde criar e o texto acima; é a única coisa que você pede a ele.
 
 O `init` copia o motor pra `./loop/` e escreve `loop.config.json`, `CLAUDE.md` e `docs/` (visão, régua, backlog,
 diário, placar). O `doutor` diz o que instalar (Playwright e Chromium pros prints, axe-core pra acessibilidade).

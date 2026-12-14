@@ -174,6 +174,6 @@ if (require.main === module) {
     const r = init(process.argv.slice(2));
     console.log(`feito: ${r.feito.join(", ")}`);
     if (r.pulado.length) console.log(`já existia (não mexi; --forcar sobrescreve): ${r.pulado.join(", ")}`);
-    console.log("\npróximo passo: node loop/cli.js doutor  (e depois leia loop/PARTIDA.md)");
+    console.log("\npróximos passos: crie a tarefa agendada de hora em hora (o texto está em loop/PARTIDA.md, seção 1) · node loop/cli.js doutor · leia loop/PARTIDA.md");
   } catch (e) { console.error(e.message); process.exit(2); }
 }
