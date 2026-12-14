@@ -363,6 +363,9 @@ test("site: a tela única vira página estática pro GitHub Pages, lendo os arqu
   fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ projeto: { publicado: { ver: ["/agenda"] } } }));
   gerarSite(raiz);
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(raiz, "docs/projeto.json"), "utf8")).ver, []);
+  // …mas "O app agora" não fica vazio: a página diz quais telas e como abrir (sem link que caia fora do site)
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(raiz, "docs/projeto.json"), "utf8")).ver_sem_endereco, ["/agenda"]);
+  assert.match(fs.readFileSync(path.join(raiz, "docs/index.html"), "utf8"), /ver_sem_endereco/);
   // a evolução fora do site não teria como ser lida pela página: recusa dizendo por quê
   fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ projeto: { documentos: { site: "docs", evolucao: "outra/evo" } } }));
   assert.throws(() => gerarSite(raiz), /precisa ficar dentro/);
@@ -542,4 +545,16 @@ test("atritos do personal trainer: o init lê o ramo da sessão, o --sessao vem 
   assert.match(r.stdout, /lido do --sessao: uso da sessão 15 tokens · limite allowed, zera às/);
   const r2 = spawnSync(process.execPath, [path.join(raiz, "loop/cli.js"), "corrida", "passo", "--texto", "x", "--sessao", "-", "--so-local"], { cwd: raiz, encoding: "utf8", input: JSON.stringify(sessao) });
   assert.match(r2.stdout, /lido do --sessao/);
+});
+
+test("painel: o \"Pra ver\" é texto com link só no que leva a algum lugar — nunca href=\"#\" (voltava pro alto da página)", () => {
+  const { partesPraVer } = require("../painel-widget");
+  // texto de passos, na página estática: só texto, nenhum link
+  assert.deepEqual(partesPraVer("DEMO=1 npm start → /a/demo → toque em Treinei hoje", true), [{ texto: "DEMO=1 npm start → /a/demo → toque em Treinei hoje" }]);
+  // endereço no meio do texto: só ele vira link
+  assert.deepEqual(partesPraVer("abra https://x.example/a e toque", true).filter((p) => p.link).map((p) => p.link), ["https://x.example/a"]);
+  // caminho sozinho: link com o app servindo a página; no Pages cairia fora do site
+  assert.deepEqual(partesPraVer("/a/demo", false), [{ link: "/a/demo", texto: "/a/demo" }]);
+  assert.ok(!partesPraVer("/a/demo", true).some((p) => p.link));
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", "painel-widget.js"), "utf8"), /: "#"/);
 });
