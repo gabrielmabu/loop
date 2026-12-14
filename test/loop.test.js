@@ -597,3 +597,14 @@ test("registrar --textos aceita o nome da pasta ou o caminho dela (como o juiz u
   const r = spawnSync(process.execPath, [evo, "--textos", "nao-existe", "--titulo", "x"], { cwd: raiz, encoding: "utf8" });
   assert.equal(r.status, 2); assert.match(r.stderr, /não achei a rodada "nao-existe"/); assert.doesNotMatch(r.stderr, /ENOENT/);
 });
+
+test("verificar: no vermelho diz QUAL teste caiu, não só o resumo das últimas linhas", () => {
+  const { verificar } = require("../verificar");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "loop-verif-"));
+  const tap = ["TAP version 13", "# Subtest: marca presença", "not ok 1 - marca presença", "  ---", "  ...", "ok 2 - ranking", "# tests 2", "# pass 1", "# fail 1"].join("\n");
+  fs.writeFileSync(path.join(dir, "tap.txt"), tap);
+  const [r] = verificar([{ comando: "node -e \"process.stdout.write(require('fs').readFileSync('tap.txt','utf8'));process.exit(1)\"", verde: "^# fail 0$" }], dir);
+  assert.equal(r.verde, false);
+  assert.deepEqual(r.cairam, ["not ok 1 - marca presença"]);
+  assert.match(r.final, /caiu: not ok 1 - marca presença[\s\S]*# fail 1/);
+});
