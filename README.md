@@ -4,7 +4,32 @@ Um time de agentes desenvolve um app sozinho, rodada após rodada (entregar → 
 medido por regras que vêm de fora e não de quem é medido. Código aberto (MIT), **sem chave, sem cadastro, sem serviço
 pago**: a única conta é o GitHub, e nem servidor é preciso — a evolução vira página estática no GitHub Pages.
 
-**Começar:** dê o [`PARTIDA.md`](PARTIDA.md) a qualquer Claude (ou outro agente) numa pasta vazia:
+## Começar em 1 minuto (dá pra fazer do celular)
+
+1. Crie um repositório vazio no GitHub.
+2. Abra o [claude.ai/code](https://claude.ai/code), escolha esse repositório (na primeira vez ele pede pra conectar o
+   GitHub) e cole o texto abaixo, trocando o nicho:
+
+```
+Leia https://github.com/gabrielmabu/loop/blob/main/PARTIDA.md e siga à risca, neste repositório.
+O nicho é: <ESCREVA O NICHO, ex.: oficina mecânica>.
+(Se quiser, diga em duas linhas o que o app TEM que fazer.)
+Pode trabalhar e dar push direto na main deste repositório — eu autorizo.
+Ponha "max_rodadas_por_corrida": 3 em ciclo no loop.config.json.
+Tudo que travar, faltar ou te obrigar a adivinhar, anote em docs/decisoes/atritos-do-loop.md
+e, no fim da corrida, me passe o link do `node loop/cli.js contribuir atritos`.
+```
+
+3. Depois do primeiro push dele: Settings › Pages › `main`, pasta `/docs`. A evolução fica em
+   `https://<seu-usuário>.github.io/<repositório>/`.
+4. No fim da corrida, abra o link que ele passar e envie: é a sua contribuição pro loop.
+
+Ele cria sozinho a tarefa de hora em hora (que recomeça a corrida se o crédito acabar) e, da segunda sessão em
+diante, usa o loop como ferramenta MCP.
+
+## Por dentro
+
+Ou dê o [`PARTIDA.md`](PARTIDA.md) a qualquer Claude (ou outro agente) numa pasta vazia:
 
 ```bash
 npx github:gabrielmabu/loop init "pet shop"   # copia o motor pra ./loop e escreve config, docs e CLAUDE.md
