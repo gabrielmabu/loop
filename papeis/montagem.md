@@ -30,7 +30,19 @@ a ver, testar e medir ele. Ela pode levar mais de uma rodada; cada uma termina c
      `design.busca.telas`: o nome → o que buscar na web;
    - `saude`: `pastas` com o código do app, e `rotas`: `{"arquivo":"server.js","padrao":"app\\.(?:get|post|put|delete|patch)\\(\"([^\"]+)\"","prefixo":"/api/","pedacos_ignorados":["api"]}`
      — uma rota "tem teste" quando o último pedaço fixo dela aparece nos testes como `/pedaço`;
-   - `projeto.publicado.ver`: os caminhos que o dono abre pra ver (dados de demonstração).
+   - `projeto.publicado.ver`: as telas que o dono abre pra ver (dados de demonstração), cada uma um botão em "O app
+     agora": `{"caminho":"/a/demo","nome":"Plano da aluna","faz":"marcar presença, treino do dia"}`; e `ver_texto`, a
+     frase de cima dos botões (o que é a demonstração);
+   - `projeto.publicado.demo`: `{"comando":"npm run demo","pasta":"app"}` — ver o passo 4a.
+4a. **O app no celular do dono, sem servidor e sem conta**: o dono acompanha pelo Pages, e lá não roda servidor. Por
+   isso a montagem entrega também a **demonstração estática**: `npm run demo` escreve em `$DEMO_SAIDA` (o `loop site`
+   passa `docs/app`) os mesmos HTML, CSS e JS do app, com a API atendida DENTRO do navegador — as mesmas funções do
+   servidor, num banco em memória (ex.: SQLite em WebAssembly, `sql.js`, grátis e sem chave) com os dados de
+   demonstração. Cada caminho de `publicado.ver` precisa abrir no Pages (um `index.html` por caminho, ou o
+   `404.html` levando pra tela certa), e os links internos são relativos (o site mora em `/<repositório>/`). O e2e
+   abre a demonstração estática e faz a tarefa 1 nela. O `loop site` (a cada `registrar`) roda o comando, e "O app
+   agora" passa a abrir as telas de `https://<usuário>.github.io/<repositório>/app/`. O que muda dado volta ao começo
+   quando a página recarrega — é demonstração.
 5. **O backlog**: as tarefas que faltaram viram itens `[ ]` na Prioridade alta, cada um com `Serve: tarefa N` e
    `Pronto quando:` (o teste que prova). Nada que precise de serviço pago, chave ou cadastro — isso vira `[!]`.
 6. **Feche como toda rodada** (Passo 3 da `loop/rotina.md`): `loop verificar` verde, `loop registrar --papel Montagem …`

@@ -84,7 +84,7 @@ function montar(app, opcoes = {}) {
     const pasta = path.resolve(raiz, ((cfg.projeto || {}).documentos || {}).evolucao || "docs/evolucao");
     app.get(rotaEvo, (req, res) => res.sendFile(path.join(__dirname, "evolucao.html")));
     app.get(`${rotaEvo}/projeto.json`, (req, res) => res.json({
-      nome: (cfg.produto || {}).nome || null, nicho: (cfg.produto || {}).nicho || null, ver: pub.ver || [],
+      nome: (cfg.produto || {}).nome || null, nicho: (cfg.produto || {}).nicho || null, ver: pub.ver || [], ver_texto: pub.ver_texto || null,
       repositorio: (cfg.projeto || {}).repositorio || null, ramo: (cfg.projeto || {}).ramo || "main", documentos: (cfg.projeto || {}).documentos || {},
     }));
     // app.use com prefixo, e não "/arquivos/*": o curinga mudou de sintaxe do Express 4 pro 5, e o prefixo vale nos dois

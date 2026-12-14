@@ -366,6 +366,21 @@ test("site: a tela única vira página estática pro GitHub Pages, lendo os arqu
   // …mas "O app agora" não fica vazio: a página diz quais telas e como abrir (sem link que caia fora do site)
   assert.deepEqual(JSON.parse(fs.readFileSync(path.join(raiz, "docs/projeto.json"), "utf8")).ver_sem_endereco, ["/agenda"]);
   assert.match(fs.readFileSync(path.join(raiz, "docs/index.html"), "utf8"), /ver_sem_endereco/);
+  // o app no Pages: o comando da demonstração escreve em $DEMO_SAIDA, e "O app agora" abre as telas dali (relativo)
+  fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ projeto: { publicado: { ver: ["/", "/agenda#k=demo"],
+    demo: { comando: `node -e "const f=require('fs');f.mkdirSync(process.env.DEMO_SAIDA,{recursive:true});f.writeFileSync(process.env.DEMO_SAIDA+'/index.html','ok')"`, pasta: "app" } } } }));
+  gerarSite(raiz);
+  assert.equal(fs.readFileSync(path.join(raiz, "docs/app/index.html"), "utf8"), "ok");
+  const pd = JSON.parse(fs.readFileSync(path.join(raiz, "docs/projeto.json"), "utf8"));
+  assert.deepEqual(pd.ver.map((v) => v.caminho), ["app/", "app/agenda#k=demo"]);
+  assert.equal(pd.demo, "app/"); assert.equal(pd.ver_sem_endereco, undefined);
+  assert.match(pd.ver_texto, /navegador/, "a frase de cima dos botões diz o que é a demonstração");
+  // comando que falha: aviso, e a evolução sai do mesmo jeito (com a demonstração que já estava lá)
+  fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ projeto: { publicado: { ver: ["/"], demo: { comando: "node -e \"process.exit(1)\"", pasta: "app" } } } }));
+  assert.doesNotThrow(() => gerarSite(raiz));
+  // pasta fora do site: recusa
+  fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ projeto: { publicado: { demo: { pasta: "../fora" } } } }));
+  assert.throws(() => gerarSite(raiz), /dentro da do site/);
   // a evolução fora do site não teria como ser lida pela página: recusa dizendo por quê
   fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ projeto: { documentos: { site: "docs", evolucao: "outra/evo" } } }));
   assert.throws(() => gerarSite(raiz), /precisa ficar dentro/);

@@ -106,6 +106,8 @@ const ROTULO_DOC = { backlog: ["Backlog", "o que vem a seguir"], diario: ["Diár
   if (p.nome) { document.getElementById("nome-projeto").textContent = p.nome; document.title = `Evolução — ${p.nome}`; }
   const ver = p.ver || [];
   if (ver.length) {
+    // a frase de cima dos botões (projeto.publicado.ver_texto): o que é esse app de demonstração
+    if (p.ver_texto) document.getElementById("atalhos").before(el("p", { class: "suave" }, p.ver_texto));
     document.getElementById("atalhos").replaceChildren(...ver.map((v) => { const x = typeof v === "string" ? { caminho: v } : v; return el("a", { href: x.caminho }, x.nome || x.caminho, x.faz ? el("span", {}, x.faz) : null); }));
     document.getElementById("atalhos-app").hidden = false;
   } else if ((p.ver_sem_endereco || []).length) {
