@@ -514,3 +514,14 @@ test("o limite de rodadas da corrida é do código; o portão diz o que mediu; t
   const { PADROES } = require("../padroes");
   for (const t of ["ranking", "conteudo-detalhe", "confirmar-presenca"]) assert.ok(PADROES[t]?.itens.length >= 4, t);
 });
+
+test("sem teto de rodadas por padrão (decisão do dono): a corrida vai até a meta — o teto só existe se alguém puser", () => {
+  const { proxima } = require("../ciclo");
+  const { registrar } = require("../corrida");
+  const { config } = require("../init");
+  assert.equal(config({ nicho: "x" }).ciclo.max_rodadas_por_corrida, null);
+  let c = registrar(null, "inicio", {});
+  for (let i = 0; i < 20; i++) c = registrar(c, "rodada", {});
+  const x = proxima({ cfg: { app: { telas: [{ nome: "x" }] }, ciclo: { medir_a_cada: 99, arquiteto_a_cada: 99 } }, rodadas: [], backlog: "## Prioridade alta\n- [ ] item", corrida: c });
+  assert.equal(x.acao, "CONTINUAR", "20 rodadas e segue");
+});

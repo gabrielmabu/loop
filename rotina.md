@@ -46,7 +46,8 @@ dono ou por outro agente) é o **orquestrador** de uma corrida:
    chave do painel e o que parecer token; e não ponha dado de cliente de verdade em atrito.
 4. **PARAR** → acabou a corrida (`loop corrida fim --motivo "<o que o proxima disse>" --sessao '<get_session>'`). Meta atingida: diga ao dono. Travada: abra issue `defeito` com o item e o que as
    rodadas tentaram, e diga ao dono.
-5. Limite: `config.ciclo.max_rodadas_por_corrida` rodadas por corrida. O agendamento recomeça a próxima corrida de
+5. Limite: nenhum por padrão — a corrida vai até a meta. Se o dono pôs `config.ciclo.max_rodadas_por_corrida`, o
+   `loop proxima` diz PARAR nele. O agendamento recomeça a próxima corrida de
    onde esta parou — o despertador só existe pra isso, não pra ditar o ritmo.
 6. **A tarefa de hora em hora é a rede de segurança**, não o motor: ela acorda, roda `loop corrida inicio` e obedece
    (ESPERAR / RETOMANDO / começa). É ela que recomeça sozinha a corrida que caiu quando o crédito acabou — sem ela,

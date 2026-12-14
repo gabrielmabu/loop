@@ -69,7 +69,8 @@ Leia `loop/rotina.md` inteira e siga "A corrida" à risca:
 2. CONTINUAR → uma rodada (Passos 0 a 3 da rotina), de preferência num agente novo; feche com `node loop/cli.js
    verificar` verde, `node loop/cli.js registrar …` (prints e números), `node loop/cli.js portao`, o diário e um commit.
 3. De volta ao `proxima`, até ele dizer PARAR (a meta: o juiz cego dentro do teto e o backlog vazio — alta, média,
-   baixa) ou até `ciclo.max_rodadas_por_corrida`.
+   baixa). Sem teto de rodadas, a não ser que o dono ponha um número em `ciclo.max_rodadas_por_corrida` pra frear
+   o crédito — aí o `proxima` diz PARAR nele, e a tarefa de hora em hora continua dali.
 
 ## 4. Pra ver (sem servidor nenhum)
 

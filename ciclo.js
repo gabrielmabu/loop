@@ -38,7 +38,8 @@ const desdeUltimo = (rodadas, nome) => { const i = rodadas.map((r) => ehPapel(r,
 
 // estado: { topo, vezes } — quantas decisões seguidas o MESMO item ficou no topo (é assim que se vê a corrida travada)
 function proxima({ cfg, rodadas, backlog, estado = {}, corrida = null }) {
-  const c = { max_rodadas_por_corrida: 8, medir_a_cada: 3, arquiteto_a_cada: 6, apoio: ["teste", "produto"], travado_depois_de: 3, parar_quando: {}, ...(cfg.ciclo || {}) };
+  // sem teto de rodadas por padrão (decisão do dono): a corrida vai até a meta; quem quer frear o crédito põe o número
+  const c = { max_rodadas_por_corrida: null, medir_a_cada: 3, arquiteto_a_cada: 6, apoio: ["teste", "produto"], travado_depois_de: 3, parar_quando: {}, ...(cfg.ciclo || {}) };
   const pq = c.parar_quando || {};
   // compatível com a configuração antiga: prioridade_alta_vazia é a fila de uma seção só
   const fila = c.fila || ["Prioridade alta"];

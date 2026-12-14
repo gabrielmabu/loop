@@ -15,7 +15,6 @@ Leia https://github.com/gabrielmabu/loop/blob/main/PARTIDA.md e siga à risca, n
 O nicho é: <ESCREVA O NICHO, ex.: oficina mecânica>.
 (Se quiser, diga em duas linhas o que o app TEM que fazer.)
 Pode trabalhar e dar push direto na main deste repositório — eu autorizo.
-Ponha "max_rodadas_por_corrida": 3 em ciclo no loop.config.json.
 Tudo que travar, faltar ou te obrigar a adivinhar, anote em docs/decisoes/atritos-do-loop.md
 e, no fim da corrida, me passe o link do `node loop/cli.js contribuir atritos`.
 ```
@@ -23,6 +22,10 @@ e, no fim da corrida, me passe o link do `node loop/cli.js contribuir atritos`.
 3. Depois do primeiro push dele: Settings › Pages › `main`, pasta `/docs`. A evolução fica em
    `https://<seu-usuário>.github.io/<repositório>/`.
 4. No fim da corrida, abra o link que ele passar e envie: é a sua contribuição pro loop.
+
+A corrida vai até a meta, sem teto de rodadas. **Quer frear o crédito?** Acrescente ao texto: `Ponha
+"max_rodadas_por_corrida": 3 em ciclo no loop.config.json.` — a corrida para em 3 e a tarefa de hora em hora continua
+dali.
 
 Ele cria sozinho a tarefa de hora em hora (que recomeça a corrida se o crédito acabar) e, da segunda sessão em
 diante, usa o loop como ferramenta MCP.

@@ -8,7 +8,7 @@
 //   site                       a tela única (corrida + evolução) como página estática pro GitHub Pages (docs/index.html)
 //   doutor                     o que falta neste computador e neste projeto, com o comando de cada coisa
 //   proxima                    o CICLO: CONTINUAR (com qual papel, e o texto dele) ou PARAR (meta, travada) — a corrida
-//                              repete rodadas até ele dizer PARAR ou até ciclo.max_rodadas_por_corrida
+//                              repete rodadas até ele dizer PARAR (com ciclo.max_rodadas_por_corrida, no máximo esse tanto)
 //   papel                      quem trabalha agora, pela escala de horário (quando não há ciclo)
 //   verificar                  os comandos que têm que estar verdes (contrato 7)
 //   registrar <args>           prints, saúde, design e o registro da rodada (o antigo "evolucao")

@@ -47,7 +47,7 @@ function config({ nicho, nome, quemUsa, repositorio }) {
       documentos: { instrucoes: "CLAUDE.md", visao: "docs/visao.md", regua: "docs/regua.md", diario: "docs/diario.md", backlog: "docs/backlog.md", decisoes: "docs/decisoes", placar: "docs/decisoes/placar.md", evolucao: "docs/evolucao" },
       personas_de_teste: [],
     },
-    ciclo: { max_rodadas_por_corrida: 8, medir_a_cada: 3, arquiteto_a_cada: 6, apoio: ["teste", "produto"], travado_depois_de: 3, fila: ["Prioridade alta", "Prioridade média", "Prioridade baixa"], parar_quando: { juiz_nao_atende_max: 4, fila_vazia: true } },
+    ciclo: { max_rodadas_por_corrida: null, _max_rodadas_por_corrida: "sem teto: a corrida vai até a meta. Quer frear o crédito? Ponha um número (ex.: 3).", medir_a_cada: 3, arquiteto_a_cada: 6, apoio: ["teste", "produto"], travado_depois_de: 3, fila: ["Prioridade alta", "Prioridade média", "Prioridade baixa"], parar_quando: { juiz_nao_atende_max: 4, fila_vazia: true } },
     painel: { rota: "/corrida", chave: crypto.randomBytes(18).toString("base64url"), _chave: "não guarda dinheiro nem dado de ninguém: só impede que um estranho escreva no painel. LOOP_PAINEL_CHAVE no servidor ganha desta." },
     escala: { fuso_horas: -3, entrega: "dev", apoio: { par: "teste", impar: "produto" }, no_lugar_do_apoio: {} },
     // a MONTAGEM preenche: os comandos que dizem "verde" e como o loop vê o app
@@ -107,7 +107,7 @@ cadastro ou decisão do dono — a linha diz o quê).
     ...["Arquiteto", "Designer"].flatMap((p) => [`## ${p}`, "", "| conta | quantas |", "|---|---|", "| rodadas | 0 |", "| propostas | 0 |", "| nada a propor | 0 |",
       "| acertou | 0 |", "| cumpriu em parte | 0 |", "| não mexeu | 0 |", "| piorou | 0 |", "| rodadas de entrega gastas | 0 |", "",
       "| proposta | número que devia mudar | antes | depois | veredito |", "|---|---|---|---|---|", ""])].join("\n"),
-  "docs/rotina.md": "# Rotina\n\nCada chamada é uma CORRIDA: siga `loop/rotina.md` (\"A corrida\") até o `node loop/cli.js proxima` dizer PARAR ou até `ciclo.max_rodadas_por_corrida`. O que é deste projeto mora no `loop.config.json`.\n",
+  "docs/rotina.md": "# Rotina\n\nCada chamada é uma CORRIDA: siga `loop/rotina.md` (\"A corrida\") até o `node loop/cli.js proxima` dizer PARAR. O que é deste projeto mora no `loop.config.json`.\n",
 });
 
 const CLAUDE = ({ nicho, nome }) => `# ${nome || `App de ${nicho}`}
