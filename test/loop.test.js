@@ -473,3 +473,20 @@ test("init liga o loop como ferramenta MCP (.mcp.json + aprovação do projeto),
   const nomes = JSON.parse(r.stdout.trim().split("\n")[1]).result.tools.map((t) => t.name);
   for (const n of ["proxima", "verificar", "registrar_rodada", "corrida", "vigia", "contribuir"]) assert.ok(nomes.includes(n), `falta a ferramenta ${n}`);
 });
+
+test("limite do plano: o percentual usado entra quando o Claude manda (perto do limite) e a corrida sabe quanto gastou na janela", () => {
+  const { registrar, resumo } = require("../corrida");
+  const t = Date.parse("2026-12-14T12:00:00Z"), volta = (t + 2 * 3600e3) / 1000;
+  let s = registrar(null, "inicio", {}, t - 6 * 3600e3);
+  s = registrar(s, "rodada", {}, t - 6 * 3600e3); s = registrar(s, "fim_rodada", { tokens: 100 }, t - 5.5 * 3600e3); // antes da janela abrir
+  s = registrar(s, "rodada", {}, t - 3600e3); s = registrar(s, "fim_rodada", { tokens: 142000, limite: { status: "allowed_warning", rateLimitType: "five_hour", resetsAt: volta, utilization: 0.83 } }, t);
+  const r = resumo(s, {}, t);
+  assert.equal(r.limite.uso, 0.83);
+  assert.equal(r.tokens_na_janela, 142000, "só o que caiu dentro das 5 horas de agora");
+  // longe do limite o Claude não manda percentual: nada inventado
+  const s2 = registrar(s, "passo", { limite: { status: "allowed", rateLimitType: "five_hour", resetsAt: volta } }, t + 1);
+  assert.equal(resumo(s2, {}, t + 1).limite.uso, undefined);
+  // e o percentual em 0..100 também vale
+  const s3 = registrar(s, "passo", { limite: { status: "allowed_warning", resetsAt: volta, utilization: 91 } }, t + 1);
+  assert.equal(resumo(s3, {}, t + 1).limite.uso, 0.91);
+});

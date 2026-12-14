@@ -40,6 +40,10 @@ function limparLimite(l) {
   if (typeof tipo === "string") o.tipo = tipo.slice(0, 40);
   if (volta != null && Number.isFinite(Number(volta))) o.volta_em = Number(volta) > 1e12 ? Number(volta) : Number(volta) * 1000;
   if (typeof exc === "boolean") o.excedente = exc;
+  // o PERCENTUAL usado da janela — o Claude só manda quando chega perto do limite (status "allowed_warning");
+  // longe dele não existe número, e o painel diz isso em vez de inventar um
+  const u = Number(l.utilization ?? l.uso);
+  if (Number.isFinite(u) && u >= 0) o.uso = u > 1 ? Math.min(1, u / 100) : u;
   return Object.keys(o).length ? o : null;
 }
 
@@ -124,6 +128,13 @@ function resumo(estado, cfg = {}, agora = Date.now()) {
     // projeção só com rodada medida, e só enquanto corre: o que faltaria até o limite de rodadas
     tokens_ate_o_limite: media != null && max && !fim ? media * Math.max(0, max - feitas) : null,
     limite: ultimoLimite ? ultimoLimite.limite : null,
+    // o que a corrida gastou DENTRO da janela de 5 horas de agora (rodadas terminadas depois de ela abrir)
+    tokens_na_janela: (() => {
+      const l = ultimoLimite?.limite; if (!l?.volta_em || (l.tipo && l.tipo !== "five_hour")) return null;
+      const abriu = l.volta_em - 5 * 3600e3;
+      const m = rodadas.filter((x) => x.fim && Date.parse(x.fim) >= abriu && x.tokens != null);
+      return m.length ? m.reduce((s, x) => s + x.tokens, 0) : null;
+    })(),
     anteriores: (estado && estado.anteriores) || [],
   };
 }

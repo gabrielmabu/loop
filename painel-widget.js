@@ -76,9 +76,27 @@ function desenhar(r) {
   }
   // CUSTO
   const lim = r.limite;
+  // a JANELA de 5 horas, numa barra: o percentual USADO quando o Claude manda (perto do limite); longe dele só existe
+  // a hora de zerar, então a barra é a do TEMPO da janela — e diz que é tempo, nunca finge que é uso
+  const janela = (lim, velho, limTxt, r) => {
+    const caixaJ = (...filhos) => el("div", { class: "cw-cartao", style: "grid-column:1/-1" }, el("div", { class: "rot" }, "Limite de uso do plano (janela de 5 horas)"), el("div", { class: "num" }, limTxt[0]), ...filhos);
+    if (!lim || velho || !lim.volta_em) return caixaJ(limTxt[1] ? el("div", { class: "rot" }, limTxt[1]) : null);
+    const fim = lim.volta_em, ini = fim - 5 * 3600e3;
+    const gasto = r.tokens_na_janela != null ? el("div", { class: "rot" }, `esta corrida gastou ${mil(r.tokens_na_janela)} tokens nesta janela`) : null;
+    if (lim.uso != null) {
+      const p = Math.round(lim.uso * 100);
+      return caixaJ(el("div", { class: "barra", role: "img", "aria-label": `${p}% do limite usado` }, el("i", { style: `width:${Math.max(2, p)}%${p >= 80 ? ";background:#c2410c" : ""}` })),
+        el("div", { class: "rot" }, `${p}% usado · ${limTxt[1]}`), gasto);
+    }
+    const p = Math.round(Math.min(1, Math.max(0, (Date.now() - ini) / (fim - ini))) * 100);
+    return caixaJ(el("div", { class: "barra", role: "img", "aria-label": `${p}% do tempo da janela passou` }, el("i", { style: `width:${Math.max(2, p)}%;opacity:.45` })),
+      el("div", { class: "rot" }, `tempo da janela: ${hora(new Date(ini).toISOString())} às ${hora(new Date(fim).toISOString())} (${p}% passou)`),
+      gasto, el("div", { class: "rot" }, "O Claude só informa o percentual USADO quando chega perto do limite; aí esta barra passa a mostrar o uso."));
+  };
   // leitura do limite cuja hora de zerar já passou é velha: dizer "dentro do limite" com ela seria inventar
   const velho = lim && lim.volta_em && lim.volta_em < Date.now();
   const limTxt = !lim || velho ? ["sem leitura recente", velho ? "a última é de antes de ele zerar" : ""]
+    : lim.status === "allowed_warning" ? ["Perto do limite", lim.volta_em ? `zera às ${hora(new Date(lim.volta_em).toISOString())}` : ""]
     : lim.status === "allowed" ? ["Dentro do limite", lim.volta_em ? `zera às ${hora(new Date(lim.volta_em).toISOString())}` : ""]
     : ["Limite estourado", lim.volta_em ? `volta às ${hora(new Date(lim.volta_em).toISOString())}` : ""];
   const caixa = (rot, num, extra) => el("div", { class: "cw-cartao" }, el("div", { class: "rot" }, rot), el("div", { class: "num" }, num), extra ? el("div", { class: "rot" }, extra) : null);
@@ -90,8 +108,7 @@ function desenhar(r) {
       : caixa(desta, `${mil(r.tokens)} tokens`, `somando ${plural(r.tokens_rodadas_medidas)}${r.tokens_rodadas_medidas < r.feitas ? ` (de ${r.feitas} terminadas)` : ""}`),
     r.tokens_medio_rodada != null ? caixa("Por rodada, em média", `${mil(r.tokens_medio_rodada)} tokens`, "") : null,
     r.rodando && r.tokens_ate_o_limite != null ? caixa("Se for até o limite de rodadas", `+ ${mil(r.tokens_ate_o_limite)} tokens`, "pela média; ela para antes se a fila esvaziar") : null,
-    caixa("Limite de uso do plano (5 horas)", limTxt[0], limTxt[1]),
-  ].filter(Boolean));
+  ].filter(Boolean), janela(lim, velho, limTxt, r));
   // RODADAS
   const medida = (x) => x.tokens;
   const maior = Math.max(0, ...r.rodadas.map((x) => medida(x) || 0));
