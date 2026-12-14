@@ -1,0 +1,32 @@
+"use strict";
+// COMO O LOOP SABE QUE ESTÁ VERDE (contrato 7): roda cada comando de loop.config.json → verificar e confere a
+// marca de verde na saída. Nada aqui sabe quais são os testes do app.
+//   verificar: [{ comando: "npm test", verde: "^# fail 0$" }, { comando: "npm run e2e", verde: "tudo certo" }]
+// Um comando é verde quando sai com código 0 E a saída casa com "verde" (se houver) — teste que morre antes de
+// começar não escreve a marca, e sair com 0 sozinho não prova nada.
+const { spawnSync } = require("node:child_process");
+
+function verificar(lista, raiz = process.cwd(), { prazo_ms = 600000 } = {}) {
+  if (!Array.isArray(lista) || !lista.length) throw new Error("loop.config.json não tem verificar: o loop não sabe como conferir que este app está verde");
+  return lista.map((v) => {
+    const r = spawnSync(v.comando, { cwd: raiz, shell: true, encoding: "utf8", timeout: prazo_ms, maxBuffer: 64 * 1024 * 1024 });
+    const saida = `${r.stdout || ""}${r.stderr || ""}`;
+    const marca = v.verde ? new RegExp(v.verde, "m").test(saida) : true;
+    const verde = r.status === 0 && marca;
+    const motivo = verde ? null : r.error ? `não rodou (${r.error.message})` : r.status !== 0 ? `saiu com código ${r.status}` : `a saída não tem a marca de verde (${v.verde})`;
+    return { comando: v.comando, verde, motivo, final: saida.trim().split("\n").slice(-3).join("\n") };
+  });
+}
+
+module.exports = { verificar };
+
+if (require.main === module) {
+  const fs = require("node:fs"), path = require("node:path");
+  const raiz = process.argv[2] ? path.resolve(process.argv[2]) : process.cwd();
+  const cfg = JSON.parse(fs.readFileSync(path.join(raiz, "loop.config.json"), "utf8"));
+  const res = verificar(cfg.verificar, raiz);
+  for (const r of res) console.log(`${r.verde ? "VERDE" : "VERMELHO"} — ${r.comando}${r.motivo ? `: ${r.motivo}` : ""}\n  ${r.final.replace(/\n/g, "\n  ")}`);
+  const ok = res.every((r) => r.verde);
+  console.log(ok ? "tudo verde" : "VERMELHO: não vai pra main");
+  process.exit(ok ? 0 : 1);
+}

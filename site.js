@@ -1,0 +1,56 @@
+"use strict";
+// loop site — a tela única (a corrida no alto, a evolução embaixo) como página ESTÁTICA, pro GitHub Pages: nenhum
+// servidor, nenhuma conta além do GitHub. Escreve em `config.projeto.documentos.site` (padrão "docs"):
+//   index.html         a mesma página que o app serve em /evolucao, apontando pros arquivos ao lado
+//   widget.js          o painel da corrida, que relê o resumo de minuto em minuto
+//   projeto.json       nome, telas pra ver, repositório e documentos
+//   .nojekyll          o Pages serve os arquivos como estão
+// e o resumo da corrida (corrida-resumo.json) dentro da pasta das rodadas. Roda sozinho no fim do `registrar` e de
+// cada `corrida`; no GitHub: Settings › Pages › Deploy from a branch › main, pasta /docs.
+const fs = require("node:fs");
+const path = require("node:path");
+
+function lerConfig(raiz) { try { return JSON.parse(fs.readFileSync(path.join(raiz, "loop.config.json"), "utf8")); } catch { return {}; } }
+
+function gerarSite(raiz = process.cwd(), cfg = lerConfig(raiz)) {
+  const docs = (cfg.projeto || {}).documentos || {};
+  const site = path.resolve(raiz, docs.site || "docs");
+  const evo = path.resolve(raiz, docs.evolucao || "docs/evolucao");
+  fs.mkdirSync(evo, { recursive: true });
+  // os arquivos das rodadas são lidos RELATIVOS à página: a pasta da evolução tem que morar dentro da do site
+  let rel = path.relative(site, evo).split(path.sep).join("/");
+  if (rel.startsWith("..")) throw new Error(`a pasta da evolução (${docs.evolucao}) precisa ficar dentro da do site (${docs.site || "docs"})`);
+  const pub = (cfg.projeto || {}).publicado || {};
+  fs.mkdirSync(site, { recursive: true });
+  let html = fs.readFileSync(path.join(__dirname, "evolucao.html"), "utf8");
+  html = html.replace('<div data-corrida="/corrida"></div>', `<div data-corrida data-corrida-resumo="${rel}/corrida-resumo.json"></div>`)
+    .replace('<script src="/corrida/widget.js"></script>', `<script>window.LOOP_EVO = { arquivos: "${rel}", projeto: "projeto.json" };</script>\n<script src="widget.js"></script>`);
+  fs.writeFileSync(path.join(site, "index.html"), html);
+  fs.copyFileSync(path.join(__dirname, "painel-widget.js"), path.join(site, "widget.js"));
+  fs.writeFileSync(path.join(site, ".nojekyll"), "");
+  // no Pages não existe o app rodando: "ver" só leva a algum lugar com endereço publicado (Render ou outro)
+  const ver = (pub.ver || []).map((v) => (typeof v === "string" ? { caminho: v } : v))
+    .filter(() => pub.endereco).map((v) => ({ ...v, caminho: pub.endereco.replace(/\/$/, "") + v.caminho }));
+  fs.writeFileSync(path.join(site, "projeto.json"), JSON.stringify({
+    nome: (cfg.produto || {}).nome || null, nicho: (cfg.produto || {}).nicho || null, ver,
+    repositorio: (cfg.projeto || {}).repositorio || null, ramo: (cfg.projeto || {}).ramo || "main", documentos: docs,
+  }, null, 1) + "\n");
+  gravarResumo(raiz, cfg);
+  return site;
+}
+
+function gravarResumo(raiz = process.cwd(), cfg = lerConfig(raiz)) {
+  const { resumo } = require("./corrida");
+  const evo = path.resolve(raiz, ((cfg.projeto || {}).documentos || {}).evolucao || "docs/evolucao");
+  let estado = { eventos: [], anteriores: [] };
+  try { estado = JSON.parse(fs.readFileSync(path.join(evo, "corrida.json"), "utf8")); } catch {}
+  fs.mkdirSync(evo, { recursive: true });
+  fs.writeFileSync(path.join(evo, "corrida-resumo.json"), JSON.stringify(resumo(estado, cfg)) + "\n");
+}
+
+module.exports = { gerarSite, gravarResumo };
+
+if (require.main === module) {
+  try { console.log(`site estático em ${path.relative(process.cwd(), gerarSite()) || "."}/index.html — no GitHub: Settings › Pages › main, pasta /docs`); }
+  catch (e) { console.error(e.message); process.exit(2); }
+}

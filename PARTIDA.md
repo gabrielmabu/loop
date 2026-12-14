@@ -1,0 +1,53 @@
+# Partida: ligar o loop num projeto (o texto pra dar a qualquer Claude)
+
+Você vai montar e desenvolver um app com um **time de agentes em loop**: um orquestrador (você) que repete rodadas
+— cada uma num agente novo — até a meta, medido por regras que vêm de fora e não de quem é medido. Ninguém precisa
+ter visto este loop antes: tudo que importa está nesta pasta. Sem chave, sem cadastro, sem serviço pago.
+
+## 1. Ligar (uma vez)
+
+Numa pasta vazia (ou no repositório do projeto), com Node 22 e git:
+
+```bash
+git init                                    # se ainda não for um repositório
+npx github:gabrielmabu/loop init "<o nicho, ex.: pet shop>"   # ou: node <pasta do loop>/cli.js init "<nicho>"
+node loop/cli.js doutor                     # o que falta neste computador, com o comando de cada coisa
+```
+
+O `init` copia o motor pra `./loop/` e escreve `loop.config.json`, `CLAUDE.md` e `docs/` (visão, régua, backlog,
+diário, placar). O `doutor` diz o que instalar (Playwright e Chromium pros prints, axe-core pra acessibilidade).
+
+## 2. A visão (do dono)
+
+`docs/visao.md` é do dono. Se ele escreveu, siga. Se ainda são só as perguntas, **não pare pra perguntar**: a
+montagem decide com critério de mercado e registra em `docs/decisoes/` — o loop é feito pra andar sozinho, e o que o
+dono escrever depois vence.
+
+## 3. A corrida
+
+Leia `loop/rotina.md` inteira e siga "A corrida" à risca:
+
+1. `node loop/cli.js proxima` — o CÓDIGO diz CONTINUAR (com qual papel e qual item) ou PARAR. Num projeto novo a
+   primeira resposta é **montagem** (`loop/papeis/montagem.md`): o app mínimo, os testes e o `config.app`.
+2. CONTINUAR → uma rodada (Passos 0 a 3 da rotina), de preferência num agente novo; feche com `node loop/cli.js
+   verificar` verde, `node loop/cli.js registrar …` (prints e números), `node loop/cli.js portao`, o diário e um commit.
+3. De volta ao `proxima`, até ele dizer PARAR (a meta: o juiz cego dentro do teto e o backlog vazio — alta, média,
+   baixa) ou até `ciclo.max_rodadas_por_corrida`.
+
+## 4. Pra ver (sem servidor nenhum)
+
+Cada `registrar` refaz `docs/index.html` (e cada `corrida`, o resumo que ela lê): a corrida no alto, os prints de cada rodada embaixo, só
+arquivos. Suba o repositório pro GitHub e ligue **Settings › Pages › Deploy from a branch › `main`, pasta `/docs`** —
+a página fica em `https://<usuário>.github.io/<repositório>/`, abre no celular e se atualiza a cada commit. É a única
+conta necessária (GitHub). Rodando local: `npm start` e `/evolucao` mostram a mesma tela, ao vivo.
+
+Hospedar o APP pra outras pessoas usarem (Render, Fly, um servidor seu) é opcional e é decisão do dono — o loop não
+precisa disso pra andar nem pra ser acompanhado.
+
+## O que não se negocia
+
+- Teste nunca é apagado, pulado ou afrouxado pra ficar verde. Vermelho não vai pra `main`.
+- Quem decide CONTINUAR ou PARAR é o `loop proxima`, nunca o agente.
+- O que precisa de serviço pago, chave, cadastro ou decisão do dono vira `- [!]` no backlog, com o motivo; a corrida
+  passa por ele.
+- O que o dono decidiu (`docs/visao.md`, `loop.config.json` → `produto.decidido_pelo_dono`) vence sempre.

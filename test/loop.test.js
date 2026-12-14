@@ -1,0 +1,365 @@
+// O MOTOR DO LOOP sem o app de salão: um app de mentira (outro ramo, outras rotas) ligado só por configuração.
+// Se este teste precisar de algo do Fila Viva pra passar, o protocolo ainda não está plug and play.
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
+
+function appDeMentira() {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "app-de-mentira-"));
+  fs.writeFileSync(path.join(dir, "app.js"), `
+const http = require("node:http");
+const pedidos = [{ id: 7, cliente: "Ana Pizza" }];
+http.createServer((req, res) => {
+  if (req.url === "/api/pedidos") { res.setHeader("content-type", "application/json"); return res.end(JSON.stringify({ itens: pedidos })); }
+  if (req.url.startsWith("/api/pronto/")) { pedidos.find((p) => p.id == req.url.split("/").pop()).pronto = true; return res.end("{}"); }
+  if (req.url.startsWith("/api/") ) { res.statusCode = 404; return res.end("{}"); }
+  res.setHeader("content-type", "text/html");
+  res.end(\`<h1>Cardápio</h1><input type="date" id="dia"><div id="vagas"></div>
+<button id="pedir" onclick="confirm('Pedir agora?')">Pedir</button>
+<script>dia.onchange = () => { vagas.innerHTML = dia.value.endsWith(new Date(Date.now()+2*864e5).toISOString().slice(8,10)) ? '<button>19:00</button>' : 'lotado'; };</script>\`);
+}).listen(process.env.PORT);`);
+  fs.writeFileSync(path.join(dir, "teste-verde.js"), "console.log('tudo passou')");
+  fs.writeFileSync(path.join(dir, "teste-mudo.js"), "process.exit(0)");
+  return dir;
+}
+
+test("contrato 6: o loop vê um app que não conhece, só pelos passos da configuração (api, tentar_cada, janela)", async () => {
+  const dir = appDeMentira();
+  const destino = fs.mkdtempSync(path.join(os.tmpdir(), "prints-"));
+  const { capturar } = require("../captura");
+  const app = {
+    iniciar: { comando: "node app.js", ambiente: { PORT: "{porta}" }, pronto: "/" },
+    aparelhos: { celular: { viewport: { width: 360, height: 640 } } },
+    telas: [
+      { arquivo: "1.jpg", nome: "Cardápio", aparelho: "celular", passos: [{ ir: "/" }, { esperar: "h1" },
+        { tentar_cada: { variavel: "d", valores: ["{dia+1}", "{dia+2}", "{dia+3}"] }, passos: [{ preencher: ["#dia", "{d}"] }], ate: "#vagas button" }] },
+      { arquivo: "2.jpg", nome: "Cardápio — depois de pedir", aparelho: "celular", momento_de: "Cardápio", recusar_janela: true, passos: [{ ir: "/" },
+        { api: { url: "/api/pedidos" }, guardar: { variavel: "p", lista: "itens", onde: { cliente: "Ana" }, pegar: "id" } },
+        { api: { url: "/api/pronto/{p}" } }, { tocar: "#pedir" }] },
+      { arquivo: "3.jpg", nome: "Quebrada", aparelho: "celular", passos: [{ ir: "/" }, { esperar: "#nao-existe" }] },
+    ],
+  };
+  try {
+    const feitos = await capturar({ app, raiz: dir, destino });
+    assert.deepStrictEqual(feitos.map((f) => f.arquivo), ["1.jpg", "2.jpg"], "a tela que falha cai sozinha, as outras seguem");
+    assert.match(feitos[1].nota, /Pedir agora\?/, "a janela do navegador vira nota do momento");
+    assert.strictEqual(feitos[1].tela_base, "Cardápio");
+    assert.ok(fs.statSync(path.join(destino, "1.jpg")).size > 1000);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(destino, { recursive: true, force: true }); }
+});
+
+test("contrato 6: app que não sobe é dito com a saída dele, não fica pendurado", async () => {
+  const { capturar } = require("../captura");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "app-quebrado-"));
+  try {
+    await assert.rejects(capturar({ app: { iniciar: { comando: "node -e \"console.log('faltou a senha do banco'); process.exit(3)\"" }, telas: [] }, raiz: dir, destino: dir }), /faltou a senha do banco/);
+    await assert.rejects(capturar({ app: {}, raiz: dir, destino: dir }), /não sabe como ver este app/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("contrato 7: verde é código 0 E a marca na saída — quem sai calado com 0 não é verde", () => {
+  const dir = appDeMentira();
+  const { verificar } = require("../verificar");
+  try {
+    const [ok, mudo, falha] = verificar([
+      { comando: "node teste-verde.js", verde: "tudo passou" },
+      { comando: "node teste-mudo.js", verde: "tudo passou" },
+      { comando: "node -e \"console.log('tudo passou'); process.exit(1)\"", verde: "tudo passou" },
+    ], dir);
+    assert.strictEqual(ok.verde, true);
+    assert.strictEqual(mudo.verde, false); assert.match(mudo.motivo, /marca de verde/);
+    assert.strictEqual(falha.verde, false); assert.match(falha.motivo, /código 1/);
+    assert.throws(() => verificar([], dir), /não sabe como conferir/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("saúde: conta pelo que a configuração diz, num projeto qualquer", () => {
+  const dir = appDeMentira();
+  const { medirSaude } = require("../saude");
+  try {
+    fs.mkdirSync(path.join(dir, "testes"));
+    fs.writeFileSync(path.join(dir, "testes", "a.js"), "it('x')\nit('y')\nfetch('/api/pedidos')");
+    const s = medirSaude(dir, { arquivos: ["app.js"], testes: "testes", contar: { casos: "^it\\(" }, limite_linhas: 5,
+      rotas: { arquivo: "app.js", padrao: "\"(/api/[a-z]+)", prefixo: "/api/" } });
+    assert.strictEqual(s.casos, 2);
+    assert.deepStrictEqual(s.arquivos_acima_5, ["app.js"]);
+    assert.deepStrictEqual(s.quais_sem_teste, ["/api/pronto"], "a rota que os testes não citam aparece");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("contrato 9: o loop responde como servidor MCP (stdio): inicializa, lista as ferramentas e roda uma", async () => {
+  const { spawn } = require("node:child_process");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "projeto-mcp-"));
+  fs.writeFileSync(path.join(dir, "loop.config.json"), JSON.stringify({ escala: { fuso_horas: 0, entrega: "dev", apoio: { par: "teste", impar: "produto" } },
+    verificar: [{ comando: "node -e \"console.log('verdinho')\"", verde: "verdinho" }] }));
+  const srv = spawn(process.execPath, [path.join(__dirname, "..", "cli.js"), "mcp"], { cwd: dir });
+  const respostas = []; let buf = "";
+  srv.stdout.on("data", (d) => { buf += d; let i; while ((i = buf.indexOf("\n")) >= 0) { respostas.push(JSON.parse(buf.slice(0, i))); buf = buf.slice(i + 1); } });
+  const mandar = (m) => srv.stdin.write(JSON.stringify({ jsonrpc: "2.0", ...m }) + "\n");
+  const esperar = async (id) => { for (let k = 0; k < 200; k++) { const r = respostas.find((x) => x.id === id); if (r) return r; await new Promise((ok) => setTimeout(ok, 50)); } throw new Error(`sem resposta ${id}`); };
+  try {
+    mandar({ id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } });
+    assert.strictEqual((await esperar(1)).result.serverInfo.name, "loop");
+    mandar({ method: "notifications/initialized" });
+    mandar({ id: 2, method: "tools/list" });
+    const nomes = (await esperar(2)).result.tools.map((t) => t.name);
+    for (const n of ["rotina", "verificar", "registrar_rodada", "portao", "juiz_preparar", "juiz_gravar"]) assert.ok(nomes.includes(n), `falta ${n}`);
+    mandar({ id: 3, method: "tools/call", params: { name: "verificar", arguments: {} } });
+    const v = await esperar(3);
+    assert.strictEqual(v.result.isError, false); assert.match(v.result.content[0].text, /tudo verde/);
+    mandar({ id: 4, method: "tools/call", params: { name: "rotina", arguments: {} } });
+    assert.match((await esperar(4)).result.content[0].text, /A rotina do loop[\s\S]*papel: dev/);
+    mandar({ id: 5, method: "tools/call", params: { name: "juiz_preparar", arguments: {} } });
+    assert.strictEqual((await esperar(5)).result.isError, true, "faltando argumento, diz o que faltou");
+  } finally { srv.kill(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("contrato 8: a escala diz o papel pela hora local, sem nada do projeto escrito no motor", () => {
+  const { papelAgora } = require("../cli");
+  const cfg = { escala: { fuso_horas: -3, entrega: "dev", apoio: { par: "teste", impar: "produto" }, no_lugar_do_apoio: { "21": "designer" } } };
+  assert.deepStrictEqual(papelAgora(cfg, new Date("2026-12-14T00:30:00Z")), { hora: 21, entrega: "dev", apoio: "designer" }, "21h em Brasília é meia-noite em UTC");
+  assert.strictEqual(papelAgora(cfg, new Date("2026-12-14T01:30:00Z")).apoio, "teste");
+  assert.strictEqual(papelAgora(cfg, new Date("2026-12-14T02:30:00Z")).apoio, "produto");
+  for (const p of ["dev", "teste", "produto", "arquiteto", "designer", "juiz", "dono"]) assert.ok(require("../cli").textoDoPapel(p), `falta loop/papeis/${p}.md`);
+});
+
+test("ciclo: a corrida CONTINUA com a medida quando ela vence, e PARA na meta ou travada — quem decide é o código", () => {
+  const { proxima, prioridadeAlta } = require("../ciclo");
+  const cfg = { app: { telas: [{ nome: "x" }] }, ciclo: { medir_a_cada: 2, arquiteto_a_cada: 5, apoio: ["teste", "produto"], travado_depois_de: 2, parar_quando: { juiz_nao_atende_max: 3, prioridade_alta_vazia: true } } };
+  const backlog = "## Prioridade alta\n- [ ] Ícones\n- [x] feito\n## Prioridade média\n- [ ] outra";
+  assert.deepStrictEqual(prioridadeAlta(backlog), ["Ícones"]);
+  const r = (papel, juiz) => ({ papel, ...(juiz != null ? { design: { juiz: { nao_atende: juiz } } } : {}) });
+  let x = proxima({ cfg, rodadas: [r("Arquiteto"), r("Dev + Designer", 10), r("Dev + Teste")], backlog });
+  assert.strictEqual(x.acao, "CONTINUAR"); assert.notStrictEqual(x.apoio, "designer", "a medida ainda não venceu");
+  x = proxima({ cfg, rodadas: [r("Arquiteto"), r("Dev + Designer", 10), r("Dev + Teste"), r("Dev + Produto")], backlog });
+  assert.strictEqual(x.apoio, "designer", "2 rodadas sem o juiz: a próxima mede");
+  assert.strictEqual(proxima({ cfg, rodadas: [r("Arquiteto"), r("Dev + Designer", 2)], backlog: "## Prioridade alta\n- [x] tudo" }).acao, "PARAR", "meta: juiz no teto e alta vazia");
+  assert.strictEqual(proxima({ cfg, rodadas: [r("Arquiteto"), r("Dev + Designer", 2)], backlog }).acao, "CONTINUAR", "juiz no teto mas ainda tem trabalho aberto");
+  let estado = {};
+  for (let i = 0; i < 2; i++) { x = proxima({ cfg, rodadas: [r("Arquiteto")], backlog, estado }); estado = x.estado; assert.strictEqual(x.acao, "CONTINUAR"); }
+  x = proxima({ cfg, rodadas: [r("Arquiteto")], backlog, estado });
+  assert.strictEqual(x.acao, "PARAR"); assert.match(x.motivo, /travada: "Ícones"/, "o mesmo item no topo por 3 decisões: para e diz qual");
+});
+
+test("contrato 10: o diário da corrida mede o CRÉDITO em tokens (nunca dinheiro), e sem medida diz 'não medido'", () => {
+  const C = require("../corrida");
+  const t0 = Date.parse("2026-12-14T00:00:00Z"), min = 60e3;
+  let s = C.registrar(null, "inicio", { uso: { cost_usd: 10, output_tokens: 1000 }, limite: { status: "allowed", resetsAt: 1797219000, rateLimitType: "five_hour" } }, t0);
+  assert.strictEqual(s.eventos[0].uso.cost_usd, undefined, "dinheiro não entra no diário: o dono tem plano, a medida é crédito");
+  s = C.registrar(s, "rodada", { entrega: "dev", apoio: "arquiteto", item: "Ícones" }, t0 + min);
+  s = C.registrar(s, "passo", { texto: "rodando os testes" }, t0 + 10 * min);
+  s = C.registrar(s, "fim_rodada", { commit: "abc1234", portao: "PASSA", tokens: 84000 }, t0 + 31 * min);
+  let r = C.resumo(s, { ciclo: { max_rodadas_por_corrida: 8 } }, t0 + 40 * min);
+  assert.strictEqual(r.rodadas.length, 1); assert.strictEqual(r.rodadas[0].n, 1, "a rodada é numerada sozinha");
+  assert.strictEqual(r.rodadas[0].tokens, 84000); assert.strictEqual(r.rodadas[0].minutos, 30); assert.strictEqual(r.rodadas[0].passos[0].texto, "rodando os testes");
+  assert.strictEqual(r.tokens, 84000); assert.strictEqual(r.tokens_medio_rodada, 84000);
+  assert.strictEqual(r.tokens_ate_o_limite, 84000 * 7, "faltam 7 das 8 rodadas, pela média");
+  assert.strictEqual(r.rodando, true); assert.strictEqual(r.minutos_sem_noticia, 9);
+  assert.strictEqual(r.limite.volta_em, 1797219000 * 1000, "o reset em segundos vira milissegundos");
+  assert.ok(!JSON.stringify(r).includes("cost") && !("custo" in r), "nenhum valor em dinheiro sai pro painel");
+  // a outra metade: sem medida, nada de número
+  const sem = C.resumo(C.registrar(C.registrar(C.registrar(null, "inicio", {}, t0), "rodada", {}, t0), "fim_rodada", {}, t0 + min), { ciclo: { max_rodadas_por_corrida: 8 } }, t0);
+  assert.strictEqual(sem.tokens, null); assert.strictEqual(sem.tokens_medio_rodada, null); assert.strictEqual(sem.tokens_ate_o_limite, null);
+  // sem o --tokens, vale o que a sessão andou; leitura PARADA (o uso só anda no fim do turno) é "não medido", nunca zero
+  let p = C.registrar(null, "inicio", {}, t0);
+  p = C.registrar(p, "rodada", { uso: { input_tokens: 100, output_tokens: 50 } }, t0);
+  p = C.registrar(p, "fim_rodada", { uso: { input_tokens: 100, output_tokens: 50 } }, t0 + min);
+  p = C.registrar(p, "rodada", { uso: { input_tokens: 100, output_tokens: 50 } }, t0 + min);
+  p = C.registrar(p, "fim_rodada", { uso: { input_tokens: 400, output_tokens: 250 } }, t0 + 2 * min);
+  const rp = C.resumo(p);
+  assert.strictEqual(rp.rodadas[0].tokens, null, "150 e 150 não é 'gastou zero'"); assert.strictEqual(rp.rodadas[1].tokens, 500);
+  assert.strictEqual(rp.tokens, 500); assert.strictEqual(rp.tokens_rodadas_medidas, 1);
+  // fim: para de projetar; corrida nova guarda a anterior em uma linha
+  s = C.registrar(s, "fim", { motivo: "meta atingida" }, t0 + 50 * min);
+  r = C.resumo(s, { ciclo: { max_rodadas_por_corrida: 8 } });
+  assert.strictEqual(r.rodando, false); assert.strictEqual(r.motivo, "meta atingida"); assert.strictEqual(r.tokens_ate_o_limite, null);
+  s = C.registrar(s, "inicio", {}, t0 + 60 * min);
+  assert.strictEqual(s.eventos.length, 1); assert.strictEqual(s.anteriores[0].tokens, 84000); assert.strictEqual(s.anteriores[0].rodadas, 1);
+  assert.throws(() => C.registrar(s, "qualquer", {}), /tipo de evento desconhecido/);
+  assert.strictEqual(C.validar({ eventos: [{ tipo: "rodada", hora: "x" }] }), null, "formato estranho é recusado");
+});
+
+test("contrato 10: o painel pluga num Express com uma linha, só aceita evento com a chave e manda ao vivo", async () => {
+  const express = require("express");
+  const C = require("../corrida");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "painel-"));
+  fs.writeFileSync(path.join(dir, "loop.config.json"), JSON.stringify({ painel: { chave: "k" }, ciclo: { max_rodadas_por_corrida: 4 } }));
+  const app = express();
+  const painel = require("../painel").montar(app, { raiz: dir });
+  app.use(express.json({ limit: "20kb" })); // o teto do app não pode barrar o diário: o painel vem antes
+  const srv = app.listen(0); const base = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    let s = C.registrar(null, "inicio", { limite: { status: "allowed", resetsAt: 1797219000 } });
+    s = C.registrar(s, "rodada", {}); s = C.registrar(s, "fim_rodada", { tokens: 5000 }); s = C.registrar(s, "rodada", {});
+    for (let i = 0; i < 120; i++) s = C.registrar(s, "passo", { texto: "x".repeat(250) });
+    const post = (corpo, chave = "k") => fetch(`${base}/corrida/evento`, { method: "POST", headers: { "content-type": "application/json", "x-loop-chave": chave }, body: JSON.stringify(corpo) });
+    assert.strictEqual((await post({ estado: s }, "errada")).status, 401, "sem a chave certa ninguém escreve");
+    assert.strictEqual((await post({ estado: { eventos: "não" } })).status, 400);
+    const vivo = await fetch(`${base}/corrida/ao-vivo`);
+    const leitor = vivo.body.getReader(); let txt = "";
+    await leitor.read();
+    assert.strictEqual((await post({ estado: s })).status, 200, "diário maior que o teto de 20kb do app passa");
+    const r = await (await fetch(`${base}/corrida/estado`)).json();
+    assert.strictEqual(r.rodando, true); assert.strictEqual(r.agora.texto, "x".repeat(250));
+    assert.strictEqual(r.tokens, 5000, "a medida atravessa o POST");
+    assert.strictEqual(r.limite.volta_em, 1797219000 * 1000, "a hora em que o limite volta atravessa o POST (já limpa, sem se perder)");
+    while (!txt.includes("x".repeat(250))) txt += new TextDecoder().decode((await leitor.read()).value);
+    assert.ok(txt.includes("event: corrida"), "quem está olhando recebe sem recarregar");
+    leitor.cancel();
+    // um envio atrasado não desfaz o que já está na tela
+    const velho = { ...s, eventos: s.eventos.slice(0, 2), atualizado: s.eventos[1].hora };
+    assert.match(JSON.stringify(await (await post({ estado: velho })).json()), /ignorado/);
+    assert.match(await (await fetch(`${base}/corrida`)).text(), /data-corrida/, "/corrida leva pra tela única (evolução com a corrida no alto)");
+  } finally { painel.fechar(); srv.close(); }
+  // UMA tela só: com a página de evolução configurada, /corrida leva pra ela, e a peça vem pra qualquer página
+  const app3 = express(); const p3 = require("../painel").montar(app3, { raiz: dir, cfg: { projeto: { publicado: { evolucao: "/evolucao" } } } });
+  const srv3 = app3.listen(0); const b3 = `http://127.0.0.1:${srv3.address().port}`;
+  try {
+    const r = await fetch(`${b3}/corrida`, { redirect: "manual" });
+    assert.strictEqual(r.status, 302); assert.strictEqual(r.headers.get("location"), "/evolucao");
+    const w = await fetch(`${b3}/corrida/widget.js`);
+    assert.match(w.headers.get("content-type"), /javascript/); assert.match(await w.text(), /data-corrida/);
+  } finally { p3.fechar(); srv3.close(); }
+  // a outra metade: sem chave configurada, ninguém escreve
+  const app2 = express(); const p2 = require("../painel").montar(app2, { raiz: dir, cfg: {}, chave: undefined, evolucao: false });
+  const srv2 = app2.listen(0);
+  try {
+    assert.strictEqual((await fetch(`http://127.0.0.1:${srv2.address().port}/corrida/evento`, { method: "POST", body: "{}" })).status, 404);
+    assert.match(await (await fetch(`http://127.0.0.1:${srv2.address().port}/corrida`)).text(), /A corrida do loop/, "app que serve a evolução dele: o painel tem página própria");
+  }
+  finally { p2.fechar(); srv2.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("contrato 10: `loop corrida` grava o diário e tira o uso do que o get_session devolve", () => {
+  const { spawnSync } = require("node:child_process");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "corrida-"));
+  fs.writeFileSync(path.join(dir, "loop.config.json"), JSON.stringify({ projeto: { documentos: { evolucao: "evo" } } }));
+  const cli = path.join(__dirname, "..", "cli.js");
+  const sessao = JSON.stringify({ ccr: { external_metadata: { usage: { cost_usd: 3.25, output_tokens: 10 }, rate_limit_info: { status: "allowed" } } } });
+  try {
+    let r = spawnSync(process.execPath, [cli, "corrida", "inicio", "--sessao", sessao, "--so-local"], { cwd: dir, encoding: "utf8" });
+    assert.strictEqual(r.status, 0, r.stderr);
+    r = spawnSync(process.execPath, [cli, "corrida", "rodada", "--entrega", "dev", "--item", "Ícones", "--so-local"], { cwd: dir, encoding: "utf8" });
+    assert.strictEqual(r.status, 0, r.stderr);
+    const s = JSON.parse(fs.readFileSync(path.join(dir, "evo", "corrida.json"), "utf8"));
+    assert.strictEqual(s.eventos[0].uso.output_tokens, 10); assert.strictEqual(s.eventos[0].uso.cost_usd, undefined, "o dinheiro fica de fora"); assert.strictEqual(s.eventos[0].limite.status, "allowed");
+    assert.strictEqual(s.eventos[1].rodada, 1); assert.strictEqual(s.eventos[1].item, "Ícones");
+    r = spawnSync(process.execPath, [cli, "corrida", "inventado", "--so-local"], { cwd: dir, encoding: "utf8" });
+    assert.notStrictEqual(r.status, 0, "tipo errado não grava calado");
+    r = spawnSync(process.execPath, [cli, "corrida", "passo", "--texto", "sem painel"], { cwd: dir, encoding: "utf8" });
+    assert.strictEqual(r.status, 0, "sem endereço publicado ou chave, só avisa — o loop não para por causa do painel");
+    assert.match(r.stdout, /só no arquivo/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("ciclo: a fila anda de cima pra baixo — média só com a alta vazia, baixa só com as duas vazias — e item bloqueado não trava", () => {
+  const { proxima } = require("../ciclo");
+  const cfg = { app: { telas: [{ nome: "x" }] }, ciclo: { fila: ["Prioridade alta", "Prioridade média", "Prioridade baixa"], parar_quando: { juiz_nao_atende_max: 4, fila_vazia: true } } };
+  const juizOk = [{ papel: "Designer", design: { juiz: { nao_atende: 2 } } }];
+  const b = (alta, media, baixa) => `## Prioridade alta\n${alta}\n## Prioridade média\n${media}\n## Prioridade baixa\n${baixa}\n## Ideias pra pesquisar\n- [ ] ideia solta`;
+  let x = proxima({ cfg, rodadas: juizOk, backlog: b("- [ ] A1", "- [ ] M1", "- [ ] B1") });
+  assert.strictEqual(x.proximo_item, "A1"); assert.strictEqual(x.secao, "Prioridade alta");
+  x = proxima({ cfg, rodadas: juizOk, backlog: b("- [x] A1", "- [ ] M1", "- [ ] B1") });
+  assert.strictEqual(x.acao, "CONTINUAR", "juiz no teto não para enquanto tiver média aberta"); assert.strictEqual(x.proximo_item, "M1");
+  x = proxima({ cfg, rodadas: juizOk, backlog: b("- [x] A1", "- [!] M1 precisa de banco pago", "- [ ] B1") });
+  assert.strictEqual(x.proximo_item, "B1", "bloqueado [!] não é aberto: a corrida passa por ele");
+  x = proxima({ cfg, rodadas: juizOk, backlog: b("- [x] A1", "- [!] M1", "- [x] B1") });
+  assert.strictEqual(x.acao, "PARAR"); assert.match(x.motivo, /nada aberto em prioridade alta, prioridade média, prioridade baixa/);
+  assert.strictEqual(proxima({ cfg: { app: { telas: [{}] }, ciclo: { parar_quando: { prioridade_alta_vazia: true } } }, rodadas: [], backlog: b("- [x] A1", "- [ ] M1", "") }).acao, "PARAR", "configuração antiga: só a alta conta");
+});
+
+test("montagem: sem app (config.app.telas vazio) a corrida começa montando — e o juiz e a fila nem são olhados", () => {
+  const { proxima } = require("../ciclo");
+  const x = proxima({ cfg: { ciclo: { parar_quando: { juiz_nao_atende_max: 4, fila_vazia: true } } }, rodadas: [], backlog: "## Prioridade alta\n" });
+  assert.strictEqual(x.acao, "CONTINUAR"); assert.strictEqual(x.entrega, "montagem"); assert.strictEqual(x.apoio, null);
+  assert.ok(require("../cli").textoDoPapel("montagem"), "falta papeis/montagem.md");
+  assert.strictEqual(proxima({ cfg: { app: { telas: [{}] }, ciclo: { parar_quando: { fila_vazia: true } } }, rodadas: [], backlog: "## Prioridade alta\n" }).acao, "PARAR", "com app, fila vazia para");
+});
+
+test("init: liga o loop numa pasta vazia com o nicho, nunca sobrescreve o que é do projeto, e atualizar só troca o motor", () => {
+  const { spawnSync } = require("node:child_process");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "init-"));
+  const cli = path.join(__dirname, "..", "cli.js");
+  try {
+    let r = spawnSync(process.execPath, [cli, "init", "pet shop", "--quem-usa", "a dona do pet shop"], { cwd: dir, encoding: "utf8" });
+    assert.strictEqual(r.status, 0, r.stderr + r.stdout);
+    for (const f of ["loop/cli.js", "loop/rotina.md", "loop/PARTIDA.md", "loop/papeis/montagem.md", "loop/evolucao.html", "loop.config.json", "CLAUDE.md", "docs/visao.md", "docs/backlog.md", "docs/diario.md", "docs/decisoes/placar.md"]) assert.ok(fs.existsSync(path.join(dir, f)), `faltou ${f}`);
+    assert.ok(!fs.existsSync(path.join(dir, "loop", "test")), "os testes do motor não vão pro projeto");
+    const cfg = JSON.parse(fs.readFileSync(path.join(dir, "loop.config.json"), "utf8"));
+    assert.strictEqual(cfg.produto.nicho, "pet shop"); assert.strictEqual(cfg.produto.quem_usa, "a dona do pet shop");
+    assert.match(cfg.design.busca.galerias[0].consulta, /pet shop/, "as referências visuais buscam o nicho, não salão");
+    assert.ok(cfg.painel.chave && cfg.painel.chave.length > 16, "cada projeto ganha a sua chave do painel");
+    assert.ok(!JSON.stringify(cfg).match(/sal[aã]o|barbearia|fila-viva/i), "nada do projeto de origem vaza pro novo");
+    // o ciclo do projeto novo começa montando
+    r = spawnSync(process.execPath, [path.join(dir, "loop", "cli.js"), "proxima", "--so-olhar"], { cwd: dir, encoding: "utf8" });
+    assert.match(r.stdout, /CONTINUAR — entrega: montagem/);
+    // o que é do projeto não é sobrescrito; atualizar troca só o motor
+    fs.writeFileSync(path.join(dir, "docs", "visao.md"), "minha visão");
+    fs.writeFileSync(path.join(dir, "loop", "cli.js"), "// velho");
+    r = spawnSync(process.execPath, [cli, "init", "outra coisa"], { cwd: dir, encoding: "utf8" });
+    assert.match(r.stdout, /já existia/); assert.strictEqual(fs.readFileSync(path.join(dir, "docs", "visao.md"), "utf8"), "minha visão");
+    r = spawnSync(process.execPath, [cli, "atualizar"], { cwd: dir, encoding: "utf8" });
+    assert.strictEqual(r.status, 0, r.stderr); assert.notStrictEqual(fs.readFileSync(path.join(dir, "loop", "cli.js"), "utf8"), "// velho");
+    assert.strictEqual(JSON.parse(fs.readFileSync(path.join(dir, "loop.config.json"), "utf8")).produto.nicho, "pet shop");
+    r = spawnSync(process.execPath, [cli, "init"], { cwd: dir, encoding: "utf8" });
+    assert.notStrictEqual(r.status, 0, "sem nicho, diz o que falta"); assert.match(r.stderr, /nicho/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("evolução: a tela única vem do loop — página, projeto e arquivos das rodadas, sem sair da pasta", async () => {
+  const express = require("express");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "evo-"));
+  fs.mkdirSync(path.join(dir, "docs", "evolucao", "2026-01-01-1200-dev"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "docs", "evolucao", "indice.json"), "[]");
+  fs.writeFileSync(path.join(dir, "segredo.txt"), "não");
+  fs.writeFileSync(path.join(dir, "loop.config.json"), JSON.stringify({ produto: { nome: "PetVida", nicho: "pet shop" }, projeto: { repositorio: "a/b", publicado: { ver: [{ caminho: "/x", nome: "Agenda" }] } } }));
+  const app = express(); const p = require("../painel").montar(app, { raiz: dir });
+  const srv = app.listen(0); const b = `http://127.0.0.1:${srv.address().port}`;
+  try {
+    assert.match(await (await fetch(`${b}/evolucao`)).text(), /data-corrida/, "a corrida mora no alto da evolução");
+    const pj = await (await fetch(`${b}/evolucao/projeto.json`)).json();
+    assert.strictEqual(pj.nome, "PetVida"); assert.strictEqual(pj.ver[0].nome, "Agenda"); assert.strictEqual(pj.repositorio, "a/b");
+    assert.deepStrictEqual(await (await fetch(`${b}/evolucao/arquivos/indice.json`)).json(), []);
+    assert.strictEqual((await fetch(`${b}/evolucao/arquivos/..%2F..%2Fsegredo.txt`)).status, 404, "nada fora da pasta das rodadas");
+    assert.strictEqual((await fetch(`${b}/corrida`, { redirect: "manual" })).headers.get("location"), "/evolucao", "uma tela só");
+  } finally { p.fechar(); srv.close(); fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("doutor: diz o que falta com o comando de cada coisa, e o opcional não reprova", () => {
+  const { conferir } = require("../doutor");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dr-"));
+  try {
+    let r = conferir(dir);
+    const cfg = r.find((x) => x.nome.startsWith("loop.config"));
+    assert.strictEqual(cfg.passou, false); assert.match(cfg.falta, /init/);
+    fs.writeFileSync(path.join(dir, "loop.config.json"), JSON.stringify({ produto: { nicho: "pet shop" }, app: {}, projeto: {} }));
+    r = conferir(dir);
+    const app = r.find((x) => x.nome.startsWith("como o loop vê"));
+    assert.strictEqual(app.opcional, true, "sem app ainda é o começo normal: a montagem faz"); assert.match(app.falta, /MONTAGEM/);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("site: a tela única vira página estática pro GitHub Pages, lendo os arquivos ao lado — sem servidor", () => {
+  const { gerarSite } = require("../site");
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "loop-site-"));
+  fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ produto: { nome: "Bicho Feliz", nicho: "pet shop" },
+    projeto: { documentos: { evolucao: "docs/evolucao" }, publicado: { endereco: "https://x.example/", ver: ["/agenda"] } } }));
+  gerarSite(raiz);
+  const html = fs.readFileSync(path.join(raiz, "docs/index.html"), "utf8");
+  assert.match(html, /data-corrida-resumo="evolucao\/corrida-resumo.json"/);
+  assert.match(html, /window.LOOP_EVO/);
+  assert.doesNotMatch(html, /src="\/corrida\/widget.js"/, "no Pages não existe /corrida");
+  assert.ok(fs.existsSync(path.join(raiz, "docs/widget.js")) && fs.existsSync(path.join(raiz, "docs/.nojekyll")));
+  const p = JSON.parse(fs.readFileSync(path.join(raiz, "docs/projeto.json"), "utf8"));
+  assert.equal(p.nome, "Bicho Feliz");
+  assert.deepEqual(p.ver.map((v) => v.caminho), ["https://x.example/agenda"]);
+  const r = JSON.parse(fs.readFileSync(path.join(raiz, "docs/evolucao/corrida-resumo.json"), "utf8"));
+  assert.ok(Array.isArray(r.rodadas));
+  // sem endereço publicado, "ver" não leva a lugar nenhum: some
+  fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ projeto: { publicado: { ver: ["/agenda"] } } }));
+  gerarSite(raiz);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(raiz, "docs/projeto.json"), "utf8")).ver, []);
+  // a evolução fora do site não teria como ser lida pela página: recusa dizendo por quê
+  fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ projeto: { documentos: { site: "docs", evolucao: "outra/evo" } } }));
+  assert.throws(() => gerarSite(raiz), /precisa ficar dentro/);
+});

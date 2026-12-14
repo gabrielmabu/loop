@@ -1,0 +1,30 @@
+# Papel: montagem (a primeira rodada de um projeto novo)
+
+O `loop proxima` pede este papel enquanto `config.app.telas` estiver vazio: o projeto ainda não tem app, e o loop
+não tem o que ver. A montagem entrega **o menor app de verdade** que o dono consiga abrir e usar, e ensina o loop
+a ver, testar e medir ele. Ela pode levar mais de uma rodada; cada uma termina com algo que roda.
+
+1. **Leia** `loop.config.json` (`produto`) e `docs/visao.md`. Visão ainda só com as perguntas? Decida com critério
+   de mercado (2 ou 3 buscas sobre o que os apps do nicho fazem) e registre em `docs/decisoes/AAAA-MM-DD-montagem.md`:
+   pra quem é, as 3 a 5 tarefas, o que fica de fora. Nome do produto sem dono? Decida também ("Decisão em aberto").
+   Nunca escreva na `docs/visao.md` — ela é do dono.
+2. **A pilha mais simples que roda em qualquer lugar sem conta nenhuma**: Node 22 + Express + `node:sqlite`
+   (embutido no Node), HTML/CSS/JS sem build. Um `npm start` sobe tudo; o banco aceita `DB_PATH=:memory:`; uma
+   variável (ex.: `DEMO=1`) semeia dados de demonstração — é por eles que o dono e os prints veem o app cheio.
+3. **O app**: só as telas das tarefas 1 e 2 da visão (ou da decisão), completas, no celular de 327px. Monte o
+   servidor com o painel do loop numa linha, ANTES do `express.json`:
+   `require("./loop/painel").montar(app, { raiz: __dirname })` — isso já dá `/evolucao` (com a corrida ao vivo no
+   alto) e `/corrida`.
+4. **Os testes**: `npm test` (o servidor de verdade com banco em memória, `node --test`) e `npm run e2e` (o caminho
+   de quem usa no Chromium do Playwright, a 327px, terminando com a frase `tudo certo`). Depois escreva no
+   `loop.config.json`:
+   - `verificar`: `[{"comando":"npm test","verde":"^# fail 0$"},{"comando":"npm run e2e","verde":"tudo certo"}]`;
+   - `app`: `iniciar` (`comando`, `ambiente` com `PORT:"{porta}"`, `pronto`), `aparelhos` (celular 360×740) e
+     `telas` com os `passos` de cada uma (ver o contrato 6 em `loop/PROTOCOLO.md` e o exemplo em `loop/exemplos/`);
+   - `design.telas`: o nome de cada tela → a tarefa dela na biblioteca (`node -e "console.log(Object.keys(require('./loop/padroes').PADROES||{}))"`);
+     `design.busca.telas`: o nome → o que buscar na web; `saude`: as pastas e o arquivo de rotas;
+   - `projeto.publicado.ver`: os caminhos que o dono abre pra ver (dados de demonstração).
+5. **O backlog**: as tarefas que faltaram viram itens `[ ]` na Prioridade alta, cada um com `Serve: tarefa N` e
+   `Pronto quando:` (o teste que prova). Nada que precise de serviço pago, chave ou cadastro — isso vira `[!]`.
+6. **Feche como toda rodada** (Passo 3 da `loop/rotina.md`): `loop verificar` verde, `loop registrar --papel Montagem …`
+   (os prints são a prova de que o loop enxerga o app), diário, commit.

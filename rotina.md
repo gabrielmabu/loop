@@ -1,0 +1,109 @@
+# A rotina do loop
+
+O texto que um agente executa a cada rodada, em QUALQUER projeto que tenha um `loop.config.json` na raiz. Nada aqui
+cita o projeto: o que é dele (repositório, documentos, endereço publicado, comandos verdes, telas, escala) mora na
+configuração. Abaixo, `config.x.y` quer dizer "o campo x.y do `loop.config.json`", e `loop` quer dizer
+`node loop/cli.js` (ou o `npm run loop --` do projeto).
+
+Cada rodada é UM agente com UM papel de entrega e, no máximo, UM de apoio. Uma rodada faz **uma** coisa pequena e
+bem feita — nunca três pela metade.
+
+## A corrida: repetir até a meta, não esperar o relógio
+
+Um loop repete até o objetivo — não faz um passo e espera a próxima hora. Quem é chamado (pela tarefa agendada, pelo
+dono ou por outro agente) é o **orquestrador** de uma corrida:
+
+1. Passo 0 abaixo (pode rodar?). Depois, `loop proxima`. Antes da primeira rodada, abra o diário de bordo:
+   `loop corrida inicio --sessao '<o JSON que o get_session (sem id) devolve>'` — é dele que sai o limite de uso do plano
+   (sem a ferramenta get_session, só `loop corrida inicio`: o painel diz "não medido" e segue).
+2. **CONTINUAR** → abra um agente NOVO (sem o histórico, pra não acumular contexto) com o pedido: "Faça UMA rodada
+   seguindo `loop/rotina.md`, Passos 1 a 3, com a entrega `<entrega>` e o apoio `<apoio>` que o `loop proxima`
+   disse (o texto dos papéis está em `loop/papeis/`). Termine com o hash do commit e o resultado do portão." Quando
+   ele voltar, confira que o commit subiu e que `loop verificar` está verde, mande ao dono UMA linha (o que entrou e
+   o "pra ver"), e volte ao `loop proxima`. **Sem a ferramenta Agent** (alguns ambientes não têm), faça a rodada você
+   mesmo, inteira, e siga — a corrida não para por isso.
+   **O painel ao vivo** (`config.painel.rota`, ex. `/corrida`): antes de abrir o agente,
+   `loop corrida rodada --entrega <e> --apoio <a> --item "<o próximo item que o loop proxima disse>" --sessao '<get_session>'`; ponha no
+   pedido do agente "a cada Passo, rode `loop corrida passo --texto \"<o que vai fazer agora, numa frase>\"`"; quando
+   ele voltar, `loop corrida fim_rodada --commit <hash> --portao <PASSA|VOLTA> --texto "<o que entrou>" --pra-ver <link>
+   --tokens <o total_tokens que a ferramenta Agent devolveu no fim> --sessao '<get_session>'` — o uso da sessão só anda
+   quando o turno termina, então o `--tokens` é a medida da rodada que sempre existe. O painel fora do ar é aviso, nunca motivo pra parar.
+3. **PARAR** → acabou a corrida (`loop corrida fim --motivo "<o que o proxima disse>" --sessao '<get_session>'`). Meta atingida: diga ao dono. Travada: abra issue `defeito` com o item e o que as
+   rodadas tentaram, e diga ao dono.
+4. Limite: `config.ciclo.max_rodadas_por_corrida` rodadas por corrida. O agendamento recomeça a próxima corrida de
+   onde esta parou — o despertador só existe pra isso, não pra ditar o ritmo.
+
+Quem diz CONTINUAR ou PARAR é o código, nunca o agente: senão ele pararia quando cansasse, ou nunca.
+
+## Passo 0 — pode rodar?
+
+1. Existe o arquivo `PAUSAR` na raiz, ou uma issue aberta com o rótulo `pausar` em `config.projeto.repositorio`?
+   Escreva uma linha no diário ("pausada pelo dono") só se a anterior não disser isso, e pare.
+2. Leia, nesta ordem: `config.projeto.documentos.instrucoes`, a `visao`, a `regua`, o topo do `diario` (as 5 últimas
+   entradas) e as issues abertas do repositório.
+3. O papel da rodada é o que o `loop proxima` disse ao orquestrador (sem ciclo configurado: `loop papel`, pela
+   `config.escala`). O texto de cada papel está em `loop/papeis/<papel>.md`. Siga esses textos.
+
+## Passo 1 — sanidade
+
+`loop verificar` (os comandos de `config.verificar`). Vermelho na `main`? **O papel desta rodada é consertar isso**,
+não importa a escala. Teste nunca é apagado, pulado nem afrouxado pra ficar verde.
+
+## Passo 2 — a entrega: toda rodada muda algo que o dono VÊ
+
+Ordem de escolha:
+1. Issue aberta pelo dono (`config.projeto.dono_github`, ou rótulo `dono`) sem resposta → papel **dono**.
+2. Issue `defeito` aberta → conserte (papel **dev**).
+3. O próximo item que o `loop proxima` disse → implemente (papel **dev**). A fila anda de cima pra baixo
+   (`config.ciclo.fila`): a prioridade média só com a alta vazia, a baixa só com a alta e a média vazias.
+4. Item que pede o que o loop não tem — serviço pago, chave, cadastro, cartão, decisão que é do dono — NÃO se
+   contorna: marque `- [!]` com o motivo numa frase (ex.: "[!] precisa de banco pago ou de cadastro num serviço de
+   fora"), abra issue com o rótulo `bloqueado` (nunca `dono`, que o Passo 2 pegaria de volta) dizendo o que o dono precisaria decidir, e siga pro próximo item.
+
+Tamanho: o menor pedaço que o dono consiga VER no app publicado e que esteja completo (com teste). Item grande se
+divide no backlog, e a rodada entrega o primeiro pedaço. A rodada de **arquiteto** pode entregar um passo que não se
+vê (é a exceção). O apoio (teste ou produto) é curto: no máximo um quarto da rodada.
+
+Mecânica de loop escrita dentro do app é dívida: vai pro backlog com `(loop)` e pra ordem do `loop/PROTOCOLO.md`.
+
+## Passo 3 — fechar a rodada
+
+1. `loop verificar` de novo. Vermelho: desfaça (`git checkout .`), escreva no diário o que tentou e por que não deu,
+   e pare. **Nunca suba vermelho.**
+2. Lição nova, que custou caro e vai voltar? Vira armadilha numerada nas instruções do projeto.
+3. **Registre**: `loop registrar --papel "<Entrega> + <Apoio>" --titulo "…" --identificado "a | b" --implementado
+   "a | b" --pra-ver "<o endereço e o toque que mostram a mudança>"`. O apoio entra no papel, e o que ele achou vai
+   no `--identificado` começando por "Teste:" ou "Produto:" (senão a mesa dele fica vazia). Ele tira os prints das
+   telas de `config.app.telas`, mede a saúde (`config.saude`) e o design, e refaz o índice. Gravou antes de terminar
+   (o juiz precisa da pasta)? Corrija só os textos depois: `loop registrar --textos <pasta> --titulo "…"`.
+4. **O portão decide se a rodada fecha**: `loop portao`. Ele compara com a rodada anterior (testes, rotas sem teste,
+   acessibilidade, toque, texto cortado, rolagem lateral, tela que sumiu do print e o juiz cego). Quem decide é ele.
+   - **PASSA**: siga.
+   - **VOLTA PRO DEV**: abra um agente NOVO como **dev de conserto**, com a saída do portão e o pedido "conserte o
+     que piorou sem desfazer a entrega; `loop verificar` verde". Registre de novo (papel + "conserto") e rode o
+     portão outra vez. No máximo **2 voltas**; depois desfaça o que piorou, abra issue `defeito` com a saída do
+     portão, e diga no diário "portão: voltou 2 vezes, virou a issue #N".
+   - Piora de propósito: diga no diário por quê, e o dono decide. Nunca mude o portão pra ele passar.
+5. Entrada no topo do diário: data e hora, o que entrou, **"Pra ver:"** (`config.projeto.publicado.endereco` + o
+   caminho e o toque), o apoio feito e a **prova** (o final do `loop verificar` e o hash do commit).
+6. Commit no `config.projeto.ramo` com mensagem dizendo o que mudou, e push.
+
+## Decisão em aberto: decida, com critério, e siga
+
+Faltou uma decisão de produto que ninguém tomou (nome, marca, cor, tom, de quem é a identidade numa tela)? **Não pare
+pra perguntar.** `config.produto.decidido_pelo_dono` vence sempre; `config.produto.nome: null` quer dizer que o nome
+ainda não foi dado. O resto:
+1. Critério do mercado, não do gosto: o que os produtos do ramo (`config.produto.nicho`) fazem — as galerias da
+   rodada de designer, a biblioteca de padrões — e o que a visão pede. Duas ou três opções, a escolhida e por quê.
+2. Nome: curto, fácil de falar e de escrever no celular, diz o ramo ou o que faz, sem marca de terceiro. Procure
+   antes: se já é de um produto do mesmo ramo, descarte.
+3. Registre em `<decisoes>/AAAA-MM-DD-HHMM-decisao-<assunto>.md` com "Decidido pelo loop — o dono pode trocar em
+   `produto.decidido_pelo_dono`", e no diário. Implemente como qualquer entrega.
+Só pare pelo dono quando a decisão custar dinheiro, mexer em dado pessoal ou não tiver volta.
+
+## Nunca
+
+- Mudar a visão, esta rotina, os papéis ou a régua (`config.design`) por conta própria — propõe no diário.
+- Apagar, pular ou afrouxar teste.
+- Dependência nova sem dizer no diário por quê; nunca uma que peça chave, cadastro ou pagamento.
+- Segredo, token ou dado pessoal no repositório.

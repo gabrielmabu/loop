@@ -1,0 +1,175 @@
+"use strict";
+// loop init "<nicho>" [--nome "<nome do produto>"] [--quem-usa "<quem usa>"] [--forcar]
+//
+// LIGA o loop num projeto: copia o motor pra ./loop/ (o projeto fica com tudo dentro — funciona offline, numa nuvem
+// sem npm e sem depender de onde veio) e escreve o que é do projeto: loop.config.json, a visão, a régua, o backlog,
+// o diário, o placar, a rotina e o CLAUDE.md. NUNCA sobrescreve um arquivo do projeto que já existe (só com
+// --forcar); o motor em ./loop/ é sempre trocado — é assim que se atualiza (`loop atualizar` é o mesmo sem nicho).
+//
+// Depois disso o projeto ainda NÃO tem app: a primeira rodada que o `loop proxima` pede é a de MONTAGEM
+// (loop/papeis/montagem.md), que sobe o app mínimo, os testes e diz ao loop como ver o app (config.app).
+const fs = require("node:fs");
+const path = require("node:path");
+const crypto = require("node:crypto");
+const { execFileSync } = require("node:child_process");
+
+const MOTOR = path.resolve(__dirname);
+const FORA_DO_MOTOR = new Set([".git", "node_modules", "test", ".github", "package-lock.json"]);
+
+function copiarMotor(destino) {
+  fs.rmSync(destino, { recursive: true, force: true });
+  fs.mkdirSync(destino, { recursive: true });
+  const copiar = (de, para) => {
+    for (const n of fs.readdirSync(de)) {
+      if (FORA_DO_MOTOR.has(n)) continue;
+      const a = path.join(de, n), b = path.join(para, n);
+      if (fs.statSync(a).isDirectory()) { fs.mkdirSync(b, { recursive: true }); copiar(a, b); } else fs.copyFileSync(a, b);
+    }
+  };
+  copiar(MOTOR, destino);
+}
+
+function repositorioDoGit(raiz) {
+  try {
+    const url = execFileSync("git", ["remote", "get-url", "origin"], { cwd: raiz, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    const m = url.match(/github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?$/) || url.match(/\/git\/([^/]+\/[^/.]+?)(?:\.git)?$/);
+    return m ? m[1] : null;
+  } catch { return null; }
+}
+
+function config({ nicho, nome, quemUsa, repositorio }) {
+  return {
+    produto: { nome: nome || null, nicho, quem_usa: quemUsa || null, decidido_pelo_dono: {} },
+    projeto: {
+      repositorio, dono_github: repositorio ? repositorio.split("/")[0] : null, ramo: "main",
+      // endereço publicado é OPCIONAL: sem ele, o painel e a evolução funcionam no computador (npm start)
+      publicado: { endereco: null, ver: [], evolucao: "/evolucao", painel: "/corrida" },
+      documentos: { instrucoes: "CLAUDE.md", visao: "docs/visao.md", regua: "docs/regua.md", diario: "docs/diario.md", backlog: "docs/backlog.md", decisoes: "docs/decisoes", placar: "docs/decisoes/placar.md", evolucao: "docs/evolucao" },
+      personas_de_teste: [],
+    },
+    ciclo: { max_rodadas_por_corrida: 8, medir_a_cada: 3, arquiteto_a_cada: 6, apoio: ["teste", "produto"], travado_depois_de: 3, fila: ["Prioridade alta", "Prioridade média", "Prioridade baixa"], parar_quando: { juiz_nao_atende_max: 4, fila_vazia: true } },
+    painel: { rota: "/corrida", chave: crypto.randomBytes(18).toString("base64url"), _chave: "não guarda dinheiro nem dado de ninguém: só impede que um estranho escreva no painel. LOOP_PAINEL_CHAVE no servidor ganha desta." },
+    escala: { fuso_horas: -3, entrega: "dev", apoio: { par: "teste", impar: "produto" }, no_lugar_do_apoio: {} },
+    // a MONTAGEM preenche: os comandos que dizem "verde" e como o loop vê o app
+    verificar: [],
+    app: {},
+    saude: { arquivos: [], pastas: ["src", "lib", "public"], extensoes: ["js", "ts", "html", "css"], ignorar: [], limite_linhas: 600, testes: "test", contar: { testes_servidor: "^test\\(", conferencias_navegador: "conferir\\(" } },
+    design: {
+      preset: "material3", tokens: null, figma: null, visuais: [],
+      busca: { quantas_por_tela: 1, telas: {}, galerias: [
+        { modelo: "https://www.bing.com/images/search?q={q}", consulta: `${nicho} app ui` },
+        { modelo: "https://www.bing.com/images/search?q={q}", consulta: `${nicho} app mobile design` },
+        { modelo: "https://dribbble.com/search/{q-}", consulta: `${nicho} app` },
+      ] },
+      telas: {}, acabamento: "acabamento-visual",
+    },
+  };
+}
+
+const ARQUIVOS = ({ nicho, nome }) => ({
+  "docs/visao.md": `# Visão — ${nome || `app de ${nicho}`}
+
+**Esta página é do dono. Os agentes leem e seguem; nunca mudam.** Escreva com as suas palavras e apague o que não
+servir. Enquanto ela estiver só com as perguntas, a montagem decide com critério de mercado e registra em
+\`docs/decisoes/\` — e o que você escrever aqui depois vence.
+
+- **Pra quem é:** (quem abre o app todo dia, no celular de quem, em que momento do dia)
+- **O problema:** (o que essa pessoa faz hoje na mão, no papel ou no WhatsApp, e onde dói)
+- **As 3 a 5 tarefas que o app TEM que fazer bem:** (uma por linha, numeradas: elas viram o "Serve: tarefa N" do backlog)
+- **O que NÃO é:** (o que fica de fora de propósito)
+- **Meta mestre:** (como você sabe que deu certo — um número ou uma cena)
+`,
+  "docs/regua.md": `# A régua: o que é "profissional" aqui, medido
+
+1. Funciona no celular de 327px de largura, sem rolar de lado; botão com pelo menos 44px e na frente.
+2. Toda tela tem teste no navegador (o caminho de quem usa), e todo defeito consertado ganha um teste que falhava antes.
+3. Toda rota do servidor tem teste. Frase inteira na tela, nunca código de erro.
+4. Nada de dado pessoal em tela pública; senha e chave só com hash no banco.
+5. O juiz cego (loop/papeis/juiz.md) acha no máximo \`ciclo.parar_quando.juiz_nao_atende_max\` itens que não atendem.
+`,
+  "docs/backlog.md": `# Backlog
+
+A corrida pega o primeiro item aberto da Prioridade alta; vazia a alta, o da média; vazias as duas, o da baixa.
+\`[ ]\` aberto · \`[~]\` fazendo · \`[x]\` feito (com a data e o commit) · \`[!]\` bloqueado (pede serviço pago, chave,
+cadastro ou decisão do dono — a linha diz o quê).
+
+## Prioridade alta
+
+## Prioridade média
+
+## Prioridade baixa
+
+## Ideias pra pesquisar (a rotina de produto preenche)
+`,
+  "docs/diario.md": "# Diário\n\nUma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).\n",
+  "docs/decisoes/placar.md": "# Placar\n\nAs propostas do Arquiteto e do Designer, e se elas acertaram pelos números (ver loop/papeis/arquiteto.md).\n\n| proposta | papel | número que devia mudar | antes | depois | veredito |\n|---|---|---|---|---|---|\n",
+  "docs/rotina.md": "# Rotina\n\nCada chamada é uma CORRIDA: siga `loop/rotina.md` (\"A corrida\") até o `node loop/cli.js proxima` dizer PARAR ou até `ciclo.max_rodadas_por_corrida`. O que é deste projeto mora no `loop.config.json`.\n",
+});
+
+const CLAUDE = ({ nicho, nome }) => `# ${nome || `App de ${nicho}`}
+
+Este projeto é desenvolvido por um **time de agentes em loop** (a pasta \`loop/\`). O dono acompanha e corrige o rumo.
+**Antes de qualquer coisa, leia \`loop/PARTIDA.md\`** — e, numa corrida, siga \`loop/rotina.md\` à risca.
+
+## Regras que não se negociam
+
+- **Nunca apague, pule nem afrouxe um teste pra ficar verde.** Todo defeito consertado ganha um teste que falhava antes.
+- **Só vai pra \`main\` com \`node loop/cli.js verificar\` verde**, rodado na hora.
+- **Nada de serviço pago, chave nem cadastro** sem o dono pedir: o item que precisa disso vira \`[!]\` no backlog.
+- **Frase inteira na tela**, nunca código de erro. **Meça em 327px** de largura.
+- O que o dono decidiu (\`loop.config.json\` → \`produto.decidido_pelo_dono\` e \`docs/visao.md\`) vence sempre.
+
+## Onde cada coisa mora
+
+| Arquivo | O que é |
+|---|---|
+| \`loop/\` | o motor do loop (não edite: \`npx github:gabrielmabu/loop atualizar\` troca ele) |
+| \`loop.config.json\` | tudo que é deste projeto: produto, comandos verdes, como ver o app, régua de design |
+| \`docs/visao.md\` | a visão — do dono, os agentes não mudam |
+| \`docs/backlog.md\`, \`docs/diario.md\`, \`docs/decisoes/\` | o que vem, o que foi feito (com prova) e as propostas |
+| \`docs/evolucao/\` | prints e números de cada rodada; no app em \`/evolucao\`, com a corrida ao vivo no alto |
+
+## Armadilhas que já custaram caro
+
+(cada erro deixa rastro aqui, numerado)
+`;
+
+function init(args, raiz = process.cwd()) {
+  const forcar = args.includes("--forcar");
+  const pegar = (f) => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : null; };
+  const atualizar = args[0] === "atualizar";
+  const nicho = atualizar ? null : args.find((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")));
+  const destino = path.join(raiz, "loop");
+  if (path.resolve(destino) === MOTOR) throw new Error("rode o init na pasta do PROJETO, não dentro do próprio motor");
+  copiarMotor(destino);
+  const feito = ["loop/ (o motor)"];
+  if (atualizar) return { feito, pulado: [] };
+  if (!nicho) throw new Error('diga o nicho: loop init "pet shop" (e, se quiser, --nome "Nome" --quem-usa "quem usa")');
+  const dados = { nicho, nome: pegar("--nome"), quemUsa: pegar("--quem-usa"), repositorio: repositorioDoGit(raiz) };
+  const escrever = (rel, conteudo) => {
+    const f = path.join(raiz, rel);
+    if (fs.existsSync(f) && !forcar) return false;
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, conteudo);
+    return true;
+  };
+  const pulado = [];
+  const todos = { "loop.config.json": JSON.stringify(config(dados), null, 2) + "\n", ...ARQUIVOS(dados), "CLAUDE.md": CLAUDE(dados) };
+  for (const [rel, txt] of Object.entries(todos)) (escrever(rel, txt) ? feito : pulado).push(rel);
+  fs.mkdirSync(path.join(raiz, "docs", "evolucao"), { recursive: true });
+  const gi = path.join(raiz, ".gitignore");
+  const linhas = fs.existsSync(gi) ? fs.readFileSync(gi, "utf8") : "";
+  if (!/^node_modules\/?$/m.test(linhas)) fs.appendFileSync(gi, (linhas && !linhas.endsWith("\n") ? "\n" : "") + "node_modules/\n");
+  return { feito, pulado };
+}
+
+module.exports = { init, config, copiarMotor };
+
+if (require.main === module) {
+  try {
+    const r = init(process.argv.slice(2));
+    console.log(`feito: ${r.feito.join(", ")}`);
+    if (r.pulado.length) console.log(`já existia (não mexi; --forcar sobrescreve): ${r.pulado.join(", ")}`);
+    console.log("\npróximo passo: node loop/cli.js doutor  (e depois leia loop/PARTIDA.md)");
+  } catch (e) { console.error(e.message); process.exit(2); }
+}
