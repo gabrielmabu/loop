@@ -14,7 +14,7 @@ function verificar(lista, raiz = process.cwd(), { prazo_ms = 600000 } = {}) {
     const marca = v.verde ? new RegExp(v.verde, "m").test(saida) : true;
     const verde = r.status === 0 && marca;
     const motivo = verde ? null : r.error ? `não rodou (${r.error.message})` : r.status !== 0 ? `saiu com código ${r.status}` : `a saída não tem a marca de verde (${v.verde})`;
-    return { comando: v.comando, verde, motivo, final: saida.trim().split("\n").slice(-3).join("\n") };
+    return { comando: v.comando, verde, motivo, final: saida.trim().split("\n").filter((l) => !/^\(node:\d+\)|ExperimentalWarning|--trace-warnings|\[UNDICI-/.test(l)).slice(-3).join("\n") };
   });
 }
 

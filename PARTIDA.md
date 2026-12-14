@@ -17,8 +17,9 @@ O GitHub é a única conta: guarda o código, mostra a evolução (Pages) e é p
    <usuário>/<nome>" — com o app instalado, o agente anexa sozinho.
 4. **Cole este texto** (ou: "leia https://github.com/gabrielmabu/loop/blob/main/PARTIDA.md e siga") e diga o nicho.
 5. **Ligue o Pages uma vez**: no repositório, Settings › Pages › Deploy from a branch › `main`, pasta `/docs`.
-6. Opcional: uma **tarefa agendada** na mesma sessão ("de hora em hora, siga loop/rotina.md, A corrida") pra ele
-   continuar sozinho.
+6. **Uma tarefa agendada de hora em hora** na mesma sessão: "siga loop/rotina.md, A corrida". Não é ela que dá o
+   ritmo (a corrida repete sozinha até a meta) — é a rede de segurança: quando o crédito do plano acaba no meio, a
+   corrida cai, e é a tarefa da hora seguinte que percebe (`loop corrida inicio` diz RETOMANDO) e recomeça sozinha.
 
 Daí pra frente o dono só acompanha a página do Pages e escreve em `docs/visao.md` (pelo próprio GitHub) quando
 quiser mudar o rumo — o que ele escreve vence.

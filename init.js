@@ -53,7 +53,7 @@ function config({ nicho, nome, quemUsa, repositorio }) {
     // a MONTAGEM preenche: os comandos que dizem "verde" e como o loop vê o app
     verificar: [],
     app: {},
-    saude: { arquivos: [], pastas: ["src", "lib", "public"], extensoes: ["js", "ts", "html", "css"], ignorar: [], limite_linhas: 600, testes: "test", contar: { testes_servidor: "^test\\(", conferencias_navegador: "conferir\\(" } },
+    saude: { arquivos: [], pastas: ["src", "lib", "public"], extensoes: ["js", "ts", "html", "css"], ignorar: [], limite_linhas: 600, testes: "test", contar: { testes_servidor: "^test\\(", conferencias_navegador: "^\\s*(await\\s+)?conferir\\(" } },
     design: {
       preset: "material3", tokens: null, figma: null, visuais: [],
       busca: { quantas_por_tela: 1, telas: {}, galerias: [
@@ -102,7 +102,11 @@ cadastro ou decisão do dono — a linha diz o quê).
 ## Ideias pra pesquisar (a rotina de produto preenche)
 `,
   "docs/diario.md": "# Diário\n\nUma entrada por rodada, a mais nova em cima, com a prova (comando, resultado, link pra ver).\n",
-  "docs/decisoes/placar.md": "# Placar\n\nAs propostas do Arquiteto e do Designer, e se elas acertaram pelos números (ver loop/papeis/arquiteto.md).\n\n| proposta | papel | número que devia mudar | antes | depois | veredito |\n|---|---|---|---|---|---|\n",
+  "docs/decisoes/placar.md": ["# Placar", "", "As propostas do Arquiteto e do Designer, e se elas acertaram pelos números (ver loop/papeis/arquiteto.md e designer.md).",
+    "O loop lê as tabelas de contagem de cada seção (o nome da linha e o número); as propostas vão embaixo, uma linha cada.", "",
+    ...["Arquiteto", "Designer"].flatMap((p) => [`## ${p}`, "", "| conta | quantas |", "|---|---|", "| rodadas | 0 |", "| propostas | 0 |", "| nada a propor | 0 |",
+      "| acertou | 0 |", "| cumpriu em parte | 0 |", "| não mexeu | 0 |", "| piorou | 0 |", "| rodadas de entrega gastas | 0 |", "",
+      "| proposta | número que devia mudar | antes | depois | veredito |", "|---|---|---|---|---|", ""])].join("\n"),
   "docs/rotina.md": "# Rotina\n\nCada chamada é uma CORRIDA: siga `loop/rotina.md` (\"A corrida\") até o `node loop/cli.js proxima` dizer PARAR ou até `ciclo.max_rodadas_por_corrida`. O que é deste projeto mora no `loop.config.json`.\n",
 });
 

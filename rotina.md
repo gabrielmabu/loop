@@ -16,6 +16,13 @@ dono ou por outro agente) é o **orquestrador** de uma corrida:
 1. Passo 0 abaixo (pode rodar?). Depois, `loop proxima`. Antes da primeira rodada, abra o diário de bordo:
    `loop corrida inicio --sessao '<o JSON que o get_session (sem id) devolve>'` — é dele que sai o limite de uso do plano
    (sem a ferramenta get_session, só `loop corrida inicio`: o painel diz "não medido" e segue).
+   **Quem decide se dá pra começar é o `corrida inicio`**, e ele responde de três jeitos:
+   - `ESPERAR` (código 3): outra corrida está rodando (notícia recente). Encerre o turno, sem fazer nada.
+   - `RETOMANDO`: a corrida anterior caiu no meio — o crédito do plano acabou ou a sessão parou. Ela fica registrada
+     como caída, e esta começa. Antes da primeira rodada, `git status`: trabalho da rodada caída sem commit com
+     `loop verificar` verde → feche ele como a rodada (registrar, portão, diário, commit); vermelho →
+     `git stash push -m "rodada caída <data>"` e uma linha no diário dizendo o que ficou guardado. Nunca vermelho na `main`.
+   - nada: começa normal.
 2. **CONTINUAR** → abra um agente NOVO (sem o histórico, pra não acumular contexto) com o pedido: "Faça UMA rodada
    seguindo `loop/rotina.md`, Passos 1 a 3, com a entrega `<entrega>` e o apoio `<apoio>` que o `loop proxima`
    disse (o texto dos papéis está em `loop/papeis/`). Termine com o hash do commit e o resultado do portão." Quando
@@ -32,6 +39,13 @@ dono ou por outro agente) é o **orquestrador** de uma corrida:
    rodadas tentaram, e diga ao dono.
 4. Limite: `config.ciclo.max_rodadas_por_corrida` rodadas por corrida. O agendamento recomeça a próxima corrida de
    onde esta parou — o despertador só existe pra isso, não pra ditar o ritmo.
+5. **A tarefa de hora em hora é a rede de segurança**, não o motor: ela acorda, roda `loop corrida inicio` e obedece
+   (ESPERAR / RETOMANDO / começa). É ela que recomeça sozinha a corrida que caiu quando o crédito acabou — sem ela,
+   o loop para no primeiro limite do plano e só volta quando alguém lembrar.
+6. **O vigia** (`loop vigia`) é o juiz do próprio ciclo: rodadas sem mudar código, o juiz cego que não melhora, o
+   portão devolvendo seguido, corridas terminando travadas ou caídas. O `loop proxima` já lê ele: acusou, a próxima
+   rodada tem o **arquiteto** pra mudar de abordagem; acusou de novo depois do arquiteto, o `proxima` diz VIGIA —
+   abra uma issue com o rótulo `vigia` (o texto que ele deu) e siga com o próximo item. Quem acusa é a regra, não você.
 
 Quem diz CONTINUAR ou PARAR é o código, nunca o agente: senão ele pararia quando cansasse, ou nunca.
 

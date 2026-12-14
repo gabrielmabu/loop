@@ -31,8 +31,10 @@ const git = (...a) => execFileSync("git", a, { cwd: RAIZ_REPO, encoding: "utf8",
 function diffDoCodigo(de) {
   let numstat, patch;
   if (de === "trabalho") {
-    numstat = git("diff", "HEAD", "--numstat", "--", ".", ...FORA_DO_DIFF);
-    patch = git("diff", "HEAD", "--", ".", ...FORA_DO_DIFF);
+    // repositório ainda sem commit nenhum: compara com a árvore vazia (tudo é novo), nunca estoura
+    let base = "HEAD"; try { git("rev-parse", "--verify", "-q", "HEAD"); } catch { base = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"; }
+    numstat = git("diff", base, "--numstat", "--", ".", ...FORA_DO_DIFF);
+    patch = git("diff", base, "--", ".", ...FORA_DO_DIFF);
     // arquivo novo, ainda fora do git, também é mudança: entra inteiro como linhas acrescentadas
     for (const f of git("ls-files", "--others", "--exclude-standard", "--", ".", ...FORA_DO_DIFF).split("\n").filter(Boolean)) {
       let txt = ""; try { txt = fs.readFileSync(path.join(RAIZ_REPO, f), "utf8"); } catch { continue; }
@@ -282,7 +284,7 @@ function refazerIndice() {
   const daRodada = []; // nenhuma referência escolhida na mão: quem escolhe é a busca do código (design.busca)
   // Na rodada de Designer, o CÓDIGO busca as referências na web pela tarefa de cada tela (design.busca).
   // Só nela: o serviço de print grátis tem teto diário, e as outras rodadas não comparam nada.
-  const ehDesigner = /^designer/i.test(String(a.papel)) || a["com-referencias"];
+  const ehDesigner = /(^|\+)\s*designer/i.test(String(a.papel)) || a["com-referencias"];
   let daBusca = { itens: [], avisos: [] };
   if (ehDesigner && (config.design || {}).busca) {
     const { referenciasDaWeb } = require(path.join(__dirname, "critico", "busca.js"));

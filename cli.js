@@ -21,7 +21,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
 
-const ARQUIVOS = { site: "site.js", init: "init.js", atualizar: "init.js", doutor: "doutor.js", corrida: "corrida.js", verificar: "verificar.js", registrar: "evolucao.js", juiz: "juiz.js", portao: "portao.js", mcp: "mcp.js" };
+const ARQUIVOS = { site: "site.js", init: "init.js", atualizar: "init.js", doutor: "doutor.js", corrida: "corrida.js", vigia: "vigia.js", verificar: "verificar.js", registrar: "evolucao.js", juiz: "juiz.js", portao: "portao.js", mcp: "mcp.js" };
 
 function config(raiz = process.cwd()) {
   try { return JSON.parse(fs.readFileSync(path.join(raiz, "loop.config.json"), "utf8")); }
@@ -53,10 +53,13 @@ if (require.main === module) {
       const { proxima, lerRodadas } = require("./ciclo.js");
       const fEstado = path.join(process.cwd(), docs.evolucao || "docs/evolucao", "ciclo.json");
       const estado = fs.existsSync(fEstado) ? JSON.parse(fs.readFileSync(fEstado, "utf8")) : {};
-      const r = proxima({ cfg, rodadas: lerRodadas(path.join(process.cwd(), docs.evolucao || "docs/evolucao")), backlog: fs.existsSync(docs.backlog || "docs/backlog.md") ? fs.readFileSync(docs.backlog || "docs/backlog.md", "utf8") : "", estado });
+      let corrida = null; try { corrida = JSON.parse(fs.readFileSync(path.join(process.cwd(), docs.evolucao || "docs/evolucao", "corrida.json"), "utf8")); } catch {}
+      const r = proxima({ cfg, rodadas: lerRodadas(path.join(process.cwd(), docs.evolucao || "docs/evolucao")), backlog: fs.existsSync(docs.backlog || "docs/backlog.md") ? fs.readFileSync(docs.backlog || "docs/backlog.md", "utf8") : "", estado, corrida });
       if (!resto.includes("--so-olhar")) fs.writeFileSync(fEstado, JSON.stringify(r.estado, null, 2) + "\n");
       if (r.acao === "PARAR") { console.log(`PARAR — ${r.motivo}`); process.exit(0); }
       console.log(`CONTINUAR — entrega: ${r.entrega} · apoio: ${r.apoio} (${r.motivo})${r.proximo_item ? `\no próximo item (${(r.secao || "").toLowerCase()}): ${r.proximo_item}` : ""}`);
+      if (r.vigia?.persiste) console.log(`\nVIGIA — o arquiteto já passou e o ciclo continua sem evoluir: abra uma issue com o rótulo \`vigia\` pro dono, com isto:\n${require("./vigia").texto(r.vigia)}`);
+      else if (r.vigia) console.log(`\n${require("./vigia").texto(r.vigia)}`);
       for (const n of [r.entrega, r.apoio].filter(Boolean)) console.log(`\n────── ${n} (loop/papeis/${n}.md) ──────\n${textoDoPapel(n) || "(sem texto)"}`);
       process.exit(0);
     }
@@ -66,7 +69,7 @@ if (require.main === module) {
       for (const n of [p.entrega, p.apoio].filter(Boolean)) console.log(`\n────── ${n} (loop/papeis/${n}.md) ──────\n${textoDoPapel(n) || "(papel sem texto: escreva loop/papeis/" + n + ".md)"}`);
       process.exit(0);
     }
-    if (!ARQUIVOS[comando]) { console.error("uso: node loop/cli.js init \"<nicho>\" | atualizar | doutor | proxima | papel | verificar | registrar … | juiz … | portao [pasta] | corrida <tipo> … | mcp"); process.exit(2); }
+    if (!ARQUIVOS[comando]) { console.error("uso: node loop/cli.js init \"<nicho>\" | atualizar | doutor | proxima | papel | verificar | registrar … | juiz … | portao [pasta] | corrida <tipo> … | vigia | site | mcp"); process.exit(2); }
     const r = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", "--disable-warning=UNDICI-EHPA", path.join(__dirname, ARQUIVOS[comando]), ...(comando === "atualizar" ? ["atualizar"] : []), ...resto],
       // o print das referências vai pelo serviço de fora (o navegador direto costuma ser barrado em nuvem) — só no registrar:
       // os outros comandos (o verificar roda os testes do projeto) não podem herdar isso

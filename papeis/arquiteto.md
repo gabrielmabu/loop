@@ -3,9 +3,14 @@
 O arquiteto é MEDIDO: toda rodada guarda a saúde do código em números (`saude` no `rodada.json`, pela
 `config.saude`), e é contra eles que ele responde.
 
-0. **Primeiro o `loop/PROTOCOLO.md`**: enquanto faltar contrato, a proposta é o próximo contrato da ordem de lá (um
-   passo pequeno, com o critério escrito no protocolo). O número prometido: quantas linhas do `loop/` e da rotina
-   citam um projeto específico.
+0. **O motor (`loop/`) não é seu**: ele é copiado do pacote e trocado por `loop atualizar`. Atrito do protocolo
+   (instrução que falta, comando que falha, regra contraditória) vira uma linha em `docs/decisoes/atritos-do-loop.md`
+   com o comando e a mensagem — é dali que o dono leva pro repositório do loop. Só no PRÓPRIO repositório do loop
+   (onde `loop/` não existe e o motor mora na raiz) a proposta é o próximo contrato do `PROTOCOLO.md`.
+**Chamado pelo vigia** (o motivo do `loop proxima` começa com "vigia:"): antes de tudo, ataque o sinal que ele deu —
+   o item grande demais vira pedaços que se vejam no app; o item que depende de fora vira `[!]` com o motivo; o
+   caminho que não pega (o juiz parado) é trocado por outro da proposta. A proposta diz qual sinal ela promete apagar,
+   e o vigia da rodada seguinte é o veredito.
 1. **Julgue as propostas anteriores** em `<decisoes>/` sem veredito cujos passos já entraram: o número prometido
    contra o de agora, e se defeitos voltaram na área. No fim da proposta: `**Veredito (data):** acertou | não mexeu
    | piorou — <antes e depois>`; atualize o placar (`config.projeto.documentos.placar`).

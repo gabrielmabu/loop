@@ -135,10 +135,14 @@ test("ciclo: a corrida CONTINUA com a medida quando ela vence, e PARA na meta ou
   assert.strictEqual(x.apoio, "designer", "2 rodadas sem o juiz: a próxima mede");
   assert.strictEqual(proxima({ cfg, rodadas: [r("Arquiteto"), r("Dev + Designer", 2)], backlog: "## Prioridade alta\n- [x] tudo" }).acao, "PARAR", "meta: juiz no teto e alta vazia");
   assert.strictEqual(proxima({ cfg, rodadas: [r("Arquiteto"), r("Dev + Designer", 2)], backlog }).acao, "CONTINUAR", "juiz no teto mas ainda tem trabalho aberto");
-  let estado = {};
-  for (let i = 0; i < 2; i++) { x = proxima({ cfg, rodadas: [r("Arquiteto")], backlog, estado }); estado = x.estado; assert.strictEqual(x.acao, "CONTINUAR"); }
-  x = proxima({ cfg, rodadas: [r("Arquiteto")], backlog, estado });
-  assert.strictEqual(x.acao, "PARAR"); assert.match(x.motivo, /travada: "Ícones"/, "o mesmo item no topo por 3 decisões: para e diz qual");
+  // travada é o mesmo item no topo depois de RODADAS que aconteceram (cada decisão com uma rodada a mais)
+  let estado = {}; const rs = [r("Arquiteto")];
+  for (let i = 0; i < 2; i++) { if (i) rs.push(r("Dev + Teste")); x = proxima({ cfg, rodadas: rs, backlog, estado }); estado = x.estado; assert.strictEqual(x.acao, "CONTINUAR"); }
+  // a outra metade: PERGUNTAR de novo sem rodada no meio (olhar duas vezes) não conta — o ensaio cego parou à toa assim
+  for (let i = 0; i < 4; i++) { const y = proxima({ cfg, rodadas: rs, backlog, estado }); assert.strictEqual(y.acao, "CONTINUAR", "olhar não é rodada"); estado = y.estado; }
+  rs.push(r("Dev + Teste"));
+  x = proxima({ cfg, rodadas: rs, backlog, estado });
+  assert.strictEqual(x.acao, "PARAR"); assert.match(x.motivo, /travada: "Ícones"/, "o mesmo item no topo por 3 rodadas: para e diz qual");
 });
 
 test("contrato 10: o diário da corrida mede o CRÉDITO em tokens (nunca dinheiro), e sem medida diz 'não medido'", () => {
@@ -362,4 +366,51 @@ test("site: a tela única vira página estática pro GitHub Pages, lendo os arqu
   // a evolução fora do site não teria como ser lida pela página: recusa dizendo por quê
   fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ projeto: { documentos: { site: "docs", evolucao: "outra/evo" } } }));
   assert.throws(() => gerarSite(raiz), /precisa ficar dentro/);
+});
+
+test("corrida: a tarefa da hora retoma a corrida que caiu (crédito acabou) e não atropela a que está rodando", () => {
+  const { registrar, podeComecar, CAIU } = require("../corrida");
+  const t0 = Date.parse("2026-12-14T10:00:00Z"), min = 60e3;
+  let s = registrar(null, "inicio", {}, t0);
+  s = registrar(s, "rodada", { entrega: "dev" }, t0 + min);
+  // notícia de 5 min atrás: tem alguém rodando — quem acorda espera
+  assert.equal(podeComecar(s, {}, t0 + 6 * min).pode, false);
+  // sem notícia há 2h: caiu — pode começar, e diz que está retomando
+  const p = podeComecar(s, {}, t0 + 121 * min);
+  assert.ok(p.pode && p.retomando && /rodada 1/.test(p.motivo), p.motivo);
+  // o prazo de espera é da configuração
+  assert.equal(podeComecar(s, { ciclo: { retomar_apos_min: 3 } }, t0 + 6 * min).pode, true);
+  // a nova corrida guarda a anterior como CAÍDA, nunca como terminada calada
+  const n = registrar(s, "inicio", {}, t0 + 121 * min);
+  assert.equal(n.anteriores[0].motivo, CAIU);
+  // a outra metade: corrida que terminou com fim não é "caiu", e quem acorda começa direto
+  let f = registrar(registrar(null, "inicio", {}, t0), "fim", { motivo: "meta atingida" }, t0 + min);
+  const p2 = podeComecar(f, {}, t0 + 2 * min);
+  assert.ok(p2.pode && !p2.retomando);
+  assert.equal(registrar(f, "inicio", {}, t0 + 3 * min).anteriores[0].motivo, "meta atingida");
+});
+
+test("vigia: acusa o ciclo que não evolui — e fica calado no que evolui; o proxima põe o arquiteto uma vez, depois é do dono", () => {
+  const { vigiar } = require("../vigia");
+  const { proxima } = require("../ciclo");
+  const d = (n) => ({ mais: n, menos: 0 });
+  const r = (papel, diff, juiz) => ({ papel, diff: d(diff), ...(juiz != null ? { design: { juiz: { nao_atende: juiz } } } : {}) });
+  // evolui: código mudando, juiz caindo, portão passando
+  const bom = [r("montagem", 0), r("Dev + Designer", 40, 12), r("Dev + Teste", 30), r("Dev + Designer", 20, 8), r("Dev + Produto", 10, 5)];
+  const corridaBoa = { eventos: [{ tipo: "fim_rodada", portao: "PASSA" }, { tipo: "fim_rodada", portao: "VOLTA PRO DEV" }, { tipo: "fim_rodada", portao: "PASSA" }], anteriores: [{ motivo: "meta atingida" }, { motivo: "caiu no meio, sem fim" }] };
+  assert.ok(vigiar({ rodadas: bom, corrida: corridaBoa }).ok, "um VOLTA e uma corrida caída não são loop fechado");
+  // não evolui: cada sinal acusa sozinho
+  const sinais = (x) => vigiar(x).alertas.map((a) => a.sinal);
+  assert.deepEqual(sinais({ rodadas: [r("Dev + Designer", 5, 8), r("Dev + Designer", 5, 9), r("Dev + Designer", 5, 8)] }), ["juiz_parado"]);
+  assert.deepEqual(sinais({ rodadas: [r("montagem", 0), r("Dev", 0), r("Dev", 0), r("Dev", 0)] }), ["sem_codigo"]);
+  assert.deepEqual(sinais({ corrida: { eventos: ["VOLTA PRO DEV", "PASSA", "VOLTA PRO DEV"].map((portao) => ({ tipo: "fim_rodada", portao })) } }), ["portao_volta"]);
+  assert.deepEqual(sinais({ corrida: { eventos: [], anteriores: [{ motivo: "travada: x" }, { motivo: "caiu no meio, sem fim" }] } }), ["corridas_ruins"]);
+  // o proxima: o vigia acusa → arquiteto agora; acusa de novo depois do arquiteto → segue e manda pro dono
+  const cfg = { app: { telas: [{ nome: "x" }] }, ciclo: { arquiteto_a_cada: 99, medir_a_cada: 99 } };
+  const parado = [r("montagem", 0), r("Dev + Teste", 0), r("Dev + Produto", 0), r("Dev + Teste", 0)];
+  const x = proxima({ cfg, rodadas: parado, backlog: "## Prioridade alta\n- [ ] item" });
+  assert.equal(x.apoio, "arquiteto"); assert.match(x.motivo, /^vigia: .*sem mudar/);
+  const y = proxima({ cfg, rodadas: [...parado, r("Dev + Arquiteto", 0)], backlog: "## Prioridade alta\n- [ ] item" });
+  assert.equal(y.acao, "CONTINUAR"); assert.notEqual(y.apoio, "arquiteto"); assert.ok(y.vigia?.persiste);
+  assert.equal(proxima({ cfg, rodadas: bom, backlog: "## Prioridade alta\n- [ ] item" }).vigia, null);
 });

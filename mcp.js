@@ -62,6 +62,7 @@ const FERRAMENTAS = {
     obrigatorio: ["tipo"],
     rodar: (a) => cli(["corrida", a.tipo, ...["texto", "tokens", "commit", "motivo"].flatMap((k) => (a[k] != null && a[k] !== "" ? [`--${k}`, String(a[k])] : []))]),
   },
+  vigia: { descricao: "O juiz do próprio ciclo: OK, ou ATENÇÃO com os sinais de loop fechado (rodadas sem código, juiz parado, portão devolvendo, corridas travadas/caídas) e o que fazer.", entrada: {}, rodar: () => cli(["vigia"]) },
   site: { descricao: "Refaz a tela única como página estática em docs/ (pro GitHub Pages: Settings › Pages › main, pasta /docs). Roda sozinho a cada registrar.", entrada: {}, rodar: () => cli(["site"]) },
 };
 

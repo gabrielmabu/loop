@@ -167,7 +167,9 @@ function gravar(id, arquivoRespostas, arquivoRespostas2) {
   require("node:child_process").execFileSync(process.execPath, [path.join(__dirname, "evolucao.js"), "--so-indice"], { stdio: "inherit" });
 }
 
-const [modo, id, arq] = process.argv.slice(2);
+const [modo, idDado, arq] = process.argv.slice(2);
+// aceita o nome da pasta da rodada OU o caminho até ela (docs/evolucao/<pasta>, com ou sem barra no fim)
+const id = idDado && path.basename(path.resolve(idDado));
 try {
   if (modo === "--preparar" && id) preparar(id);
   else if (modo === "--gravar" && id && arq) gravar(id, arq, process.argv[5]);

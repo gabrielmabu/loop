@@ -34,10 +34,10 @@ function topoDaFila(texto, fila) {
 }
 
 const ehPapel = (r, nome) => new RegExp(`(^|\\+)\\s*${nome}`, "i").test(String(r.papel || ""));
-const desdeUltimo = (rodadas, nome) => { const i = rodadas.map((r) => ehPapel(r, nome)).lastIndexOf(true); return i < 0 ? Infinity : rodadas.length - 1 - i; };
+const desdeUltimo = (rodadas, nome) => { const i = rodadas.map((r) => ehPapel(r, nome)).lastIndexOf(true); return i < 0 ? rodadas.length : rodadas.length - 1 - i; }; // nunca rodou: conta desde o começo, nunca "Infinity"
 
 // estado: { topo, vezes } — quantas decisões seguidas o MESMO item ficou no topo (é assim que se vê a corrida travada)
-function proxima({ cfg, rodadas, backlog, estado = {} }) {
+function proxima({ cfg, rodadas, backlog, estado = {}, corrida = null }) {
   const c = { max_rodadas_por_corrida: 8, medir_a_cada: 3, arquiteto_a_cada: 6, apoio: ["teste", "produto"], travado_depois_de: 3, parar_quando: {}, ...(cfg.ciclo || {}) };
   const pq = c.parar_quando || {};
   // compatível com a configuração antiga: prioridade_alta_vazia é a fila de uma seção só
@@ -45,7 +45,9 @@ function proxima({ cfg, rodadas, backlog, estado = {} }) {
   const filaVazia = pq.fila_vazia ?? pq.prioridade_alta_vazia;
   const t = topoDaFila(backlog || "", fila);
   const topo = t.item;
-  const novoEstado = { topo, vezes: topo && topo === estado.topo ? (estado.vezes || 0) + 1 : 1 };
+  // só conta "de novo" quando uma RODADA aconteceu desde a última decisão: perguntar duas vezes não trava a corrida
+  const andou = estado.rodadas == null || rodadas.length !== estado.rodadas;
+  const novoEstado = { topo, rodadas: rodadas.length, vezes: topo && topo === estado.topo ? (estado.vezes || 0) + (andou ? 1 : 0) : 1 };
   // 0) MONTAGEM: sem telas em config.app o loop não tem o que ver — nem medir, nem julgar. Primeiro o app.
   if (!(cfg.app && Array.isArray(cfg.app.telas) && cfg.app.telas.length)) {
     return { acao: "CONTINUAR", entrega: "montagem", apoio: null, proximo_item: "montar o app mínimo e ensinar o loop a vê-lo (config.app, config.verificar)", secao: "Montagem", estado: novoEstado, motivo: "o projeto ainda não tem app (config.app.telas vazio)" };
@@ -62,11 +64,18 @@ function proxima({ cfg, rodadas, backlog, estado = {} }) {
     return { acao: "PARAR", motivo: `travada: "${topo}" está no topo da ${t.secao.toLowerCase()} há ${novoEstado.vezes - 1} rodadas — vira issue defeito e o dono olha`, estado: novoEstado };
   }
   // 3) CONTINUAR: entrega sempre (o Passo 2 da rotina escolhe o quê); o apoio é a MEDIDA quando ela está vencida
+  // — e o ARQUITETO antes de tudo quando o vigia acusa o ciclo fechado (uma vez; se voltar depois dele, é do dono)
+  const v = require("./vigia").vigiar({ cfg, rodadas, corrida });
+  const ultimaFoiArquiteto = rodadas.length && ehPapel(rodadas[rodadas.length - 1], "arquiteto");
+  if (!v.ok && !ultimaFoiArquiteto) {
+    return { acao: "CONTINUAR", entrega: "dev", apoio: "arquiteto", proximo_item: topo, secao: t.secao, estado: novoEstado, vigia: v,
+      motivo: `vigia: ${v.alertas.map((a) => a.texto).join("; ")} — mude a abordagem antes de seguir` };
+  }
   let apoio;
   if (desdeUltimo(rodadas, "arquiteto") >= c.arquiteto_a_cada) apoio = "arquiteto";
   else if (desdeUltimo(rodadas, "designer") >= c.medir_a_cada) apoio = "designer";
   else apoio = c.apoio[rodadas.length % c.apoio.length];
-  return { acao: "CONTINUAR", entrega: "dev", apoio, proximo_item: topo, secao: t.secao, estado: novoEstado,
+  return { acao: "CONTINUAR", entrega: "dev", apoio, proximo_item: topo, secao: t.secao, estado: novoEstado, vigia: v.ok ? null : { ...v, persiste: true },
     motivo: apoio === "designer" ? `faz ${desdeUltimo(rodadas, "designer")} rodadas que o juiz não mede` : apoio === "arquiteto" ? `faz ${desdeUltimo(rodadas, "arquiteto")} rodadas sem o arquiteto` : "rodada normal" };
 }
 

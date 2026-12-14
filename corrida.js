@@ -8,6 +8,18 @@
 // turno. Junto vai o limite de uso (rate_limit_info). Sem medida, o painel diz "não medido" — nunca um número inventado.
 
 const TIPOS = ["inicio", "rodada", "passo", "fim_rodada", "fim"];
+const CAIU = "caiu no meio, sem fim (o crédito acabou ou a sessão parou) — retomada pelo agendamento";
+// quem acorda com uma corrida aberta e notícia mais nova que isto não começa outra: tem alguém rodando
+const ESPERA_PADRAO_MIN = 20;
+// Pode começar uma corrida agora? Aberta e com notícia recente = outra corrida rodando; aberta e parada = caiu.
+function podeComecar(estado, cfg = {}, agora = Date.now()) {
+  const r = resumo(estado || { eventos: [] }, cfg, agora);
+  const espera = Number((cfg.ciclo || {}).retomar_apos_min) || ESPERA_PADRAO_MIN;
+  if (!r.rodando) return { pode: true };
+  if (r.minutos_sem_noticia != null && r.minutos_sem_noticia < espera)
+    return { pode: false, motivo: `outra corrida está rodando (última notícia há ${r.minutos_sem_noticia} min; espera ${espera} min). Encerre este turno.` };
+  return { pode: true, retomando: true, motivo: `a corrida anterior caiu na rodada ${r.rodadas.at(-1)?.n ?? "?"} (sem notícia há ${r.minutos_sem_noticia} min). Confira o trabalho que ficou sem commit (git status) antes da primeira rodada.` };
+}
 const MAX_EVENTOS = 400, MAX_TEXTO = 300, MAX_ANTERIORES = 5;
 
 const CAMPOS_TEXTO = ["texto", "entrega", "apoio", "item", "commit", "portao", "pra_ver", "motivo"];
@@ -45,7 +57,12 @@ function registrar(estado, tipo, campos = {}, agora = Date.now()) {
   let s = estado && Array.isArray(estado.eventos) ? { ...estado, eventos: [...estado.eventos] } : { eventos: [], anteriores: [] };
   if (tipo === "inicio") {
     // corrida nova: a anterior vira uma linha de resumo
-    if (s.eventos.length) s.anteriores = [resumo(s), ...(s.anteriores || [])].slice(0, MAX_ANTERIORES).map(enxugar);
+    if (s.eventos.length) {
+      const r = resumo(s);
+      // corrida sem "fim" não terminou: caiu no meio (o crédito do plano acabou, a sessão parou) — dito, nunca calado
+      if (r.rodando) { r.motivo = CAIU; r.fim = s.atualizado || null; }
+      s.anteriores = [r, ...(s.anteriores || [])].slice(0, MAX_ANTERIORES).map(enxugar);
+    }
     s.id = e.hora; s.eventos = [];
   }
   if (!s.id) s.id = e.hora;
@@ -131,7 +148,7 @@ function validar(estado) {
   return s;
 }
 
-module.exports = { registrar, resumo, validar, TIPOS };
+module.exports = { registrar, resumo, validar, podeComecar, TIPOS, CAIU };
 
 // ─── node loop/cli.js corrida <tipo> [--texto …] [--rodada N] [--entrega …] [--apoio …] [--item …] [--commit …]
 //     [--portao …] [--pra-ver …] [--motivo …] [--tokens <total_tokens que o Agent devolveu>] [--uso '<json>'] [--limite '<json>'] [--sessao '<json do get_session>']
@@ -146,6 +163,7 @@ if (require.main === module) {
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === "--so-local") { soLocal = true; continue; }
+    if (a === "--forcar") { campos.forcar = true; continue; }
     if (!a.startsWith("--")) continue;
     const k = a.slice(2).replace(/-/g, "_"), v = args[++i];
     if (["uso", "limite", "sessao"].includes(k)) {
@@ -161,6 +179,12 @@ if (require.main === module) {
   let cfg = {}; try { cfg = JSON.parse(fs.readFileSync(path.join(raiz, "loop.config.json"), "utf8")); } catch {}
   const arq = require("./painel").arquivoDaCorrida(raiz, cfg);
   let estado; try { estado = JSON.parse(fs.readFileSync(arq, "utf8")); } catch { estado = null; }
+  if (tipo === "inicio" && !campos.forcar) {
+    const p = podeComecar(estado, cfg);
+    if (!p.pode) { console.log(`ESPERAR — ${p.motivo}`); process.exit(3); }
+    if (p.retomando) console.log(`RETOMANDO — ${p.motivo}`);
+  }
+  delete campos.forcar;
   try { estado = registrar(estado, tipo, campos); } catch (e) { console.error(e.message); process.exit(2); }
   fs.mkdirSync(path.dirname(arq), { recursive: true });
   fs.writeFileSync(arq, JSON.stringify(estado, null, 1) + "\n");
