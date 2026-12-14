@@ -29,6 +29,11 @@ function copiarMotor(destino) {
   copiar(MOTOR, destino);
 }
 
+// o ramo em que a sessão está: na nuvem do Claude Code ela nasce num ramo próprio (claude/...) e só pode empurrar nele
+function ramoDoGit(raiz) {
+  try { return execFileSync("git", ["branch", "--show-current"], { cwd: raiz, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim() || null; } catch { return null; }
+}
+
 function repositorioDoGit(raiz) {
   try {
     const url = execFileSync("git", ["remote", "get-url", "origin"], { cwd: raiz, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
@@ -37,11 +42,11 @@ function repositorioDoGit(raiz) {
   } catch { return null; }
 }
 
-function config({ nicho, nome, quemUsa, repositorio }) {
+function config({ nicho, nome, quemUsa, repositorio, ramo }) {
   return {
     produto: { nome: nome || null, nicho, quem_usa: quemUsa || null, decidido_pelo_dono: {} },
     projeto: {
-      repositorio, dono_github: repositorio ? repositorio.split("/")[0] : null, ramo: "main",
+      repositorio, dono_github: repositorio ? repositorio.split("/")[0] : null, ramo: ramo || "main",
       // endereço publicado é OPCIONAL: sem ele, o painel e a evolução funcionam no computador (npm start)
       publicado: { endereco: null, ver: [], evolucao: "/evolucao", painel: "/corrida" },
       documentos: { instrucoes: "CLAUDE.md", visao: "docs/visao.md", regua: "docs/regua.md", diario: "docs/diario.md", backlog: "docs/backlog.md", decisoes: "docs/decisoes", placar: "docs/decisoes/placar.md", evolucao: "docs/evolucao" },
@@ -53,7 +58,7 @@ function config({ nicho, nome, quemUsa, repositorio }) {
     // a MONTAGEM preenche: os comandos que dizem "verde" e como o loop vê o app
     verificar: [],
     app: {},
-    saude: { arquivos: [], pastas: ["src", "lib", "public"], extensoes: ["js", "ts", "html", "css"], ignorar: [], limite_linhas: 600, testes: "test", contar: { testes_servidor: "^test\\(", conferencias_navegador: "^\\s*(await\\s+)?conferir\\(" } },
+    saude: { arquivos: ["server.js"], pastas: ["src", "lib", "public"], rotas: { arquivo: "server.js", padrao: "app\\.(?:get|post|put|delete|patch)\\(\"([^\"]+)\"", prefixo: "/api/", pedacos_ignorados: ["api"] }, extensoes: ["js", "ts", "html", "css"], ignorar: [], limite_linhas: 600, testes: "test", contar: { testes_servidor: "^test\\(", conferencias_navegador: "^\\s*(await\\s+)?conferir\\(" } },
     design: {
       preset: "material3", tokens: null, figma: null, visuais: [],
       busca: { quantas_por_tela: 1, telas: {}, galerias: [
@@ -150,7 +155,7 @@ function init(args, raiz = process.cwd()) {
   const feito = ["loop/ (o motor)"];
   if (atualizar) return { feito, pulado: [] };
   if (!nicho) throw new Error('diga o nicho: loop init "pet shop" (e, se quiser, --nome "Nome" --quem-usa "quem usa")');
-  const dados = { nicho, nome: pegar("--nome"), quemUsa: pegar("--quem-usa"), repositorio: repositorioDoGit(raiz) };
+  const dados = { nicho, nome: pegar("--nome"), quemUsa: pegar("--quem-usa"), repositorio: repositorioDoGit(raiz), ramo: ramoDoGit(raiz) };
   const escrever = (rel, conteudo) => {
     const f = path.join(raiz, rel);
     if (fs.existsSync(f) && !forcar) return false;
@@ -213,6 +218,8 @@ if (require.main === module) {
     const r = init(process.argv.slice(2));
     console.log(`feito: ${r.feito.join(", ")}`);
     if (r.pulado.length) console.log(`já existia (não mexi; --forcar sobrescreve): ${r.pulado.join(", ")}`);
+    const ramo = ramoDoGit(process.cwd());
+    if (ramo && ramo !== "main") console.log(`\natenção: o ramo é "${ramo}" (projeto.ramo). O Pages lê a main — pergunte ao dono UMA vez se pode trabalhar direto na main.`);
     console.log("\npróximos passos: crie a tarefa agendada de hora em hora (o texto está em loop/PARTIDA.md, seção 1) · node loop/cli.js doutor · leia loop/PARTIDA.md");
   } catch (e) { console.error(e.message); process.exit(2); }
 }

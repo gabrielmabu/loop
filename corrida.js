@@ -178,7 +178,11 @@ if (require.main === module) {
     if (!a.startsWith("--")) continue;
     const k = a.slice(2).replace(/-/g, "_"), v = args[++i];
     if (["uso", "limite", "sessao"].includes(k)) {
-      try { campos[k] = JSON.parse(v); } catch { console.error(`--${k}: não é JSON (${String(v).slice(0, 60)}…)`); process.exit(2); }
+      // JSON grande e cheio de aspas não passa bem por argumento: @arquivo lê de um arquivo, - lê da entrada
+      let txt = v;
+      try { if (v === "-") txt = fs.readFileSync(0, "utf8"); else if (String(v).startsWith("@")) txt = fs.readFileSync(String(v).slice(1), "utf8"); }
+      catch (e) { console.error(`--${k}: não li ${v} (${e.message})`); process.exit(2); }
+      try { campos[k] = JSON.parse(txt); } catch { console.error(`--${k}: não é JSON (${String(v).slice(0, 60)}…)`); process.exit(2); }
     } else campos[k] = v;
   }
   if (campos.sessao) {
@@ -204,6 +208,9 @@ if (require.main === module) {
   const r = resumo(estado, cfg);
   const tk = (x) => (x == null ? "não medido" : `${x.toLocaleString("pt-BR")} tokens`);
   console.log(`corrida: ${tipo}${estado.eventos.at(-1).rodada ? ` (rodada ${estado.eventos.at(-1).rodada})` : ""} · crédito da corrida ${tk(r.tokens)}`);
+  // o que foi LIDO do --sessao, dito: sem isso não dá pra saber se o JSON foi entendido ou ignorado
+  const ul = estado.eventos.at(-1);
+  if (campos.uso || campos.limite) console.log(`lido do --sessao: ${ul.uso ? `uso da sessão ${Object.values(ul.uso).reduce((s, x) => s + (Number(x) || 0), 0).toLocaleString("pt-BR")} tokens` : "sem uso"} · ${ul.limite ? `limite ${ul.limite.status || "?"}${ul.limite.uso != null ? ` (${Math.round(ul.limite.uso * 100)}% usado)` : ""}${ul.limite.volta_em ? `, zera às ${new Date(ul.limite.volta_em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}` : ""}` : "sem limite"}`);
   const pub = (cfg.projeto || {}).publicado || {};
   const chave = process.env.LOOP_PAINEL_CHAVE || (cfg.painel || {}).chave;
   if (soLocal || !pub.endereco || !chave) { if (!soLocal) console.log("aviso: sem projeto.publicado.endereco ou painel.chave — só no arquivo"); process.exit(0); }

@@ -7,9 +7,11 @@
 //   variaveis: { slug: "demo" }                                           usadas como {slug} nos passos
 //   aparelhos: { celular: <opções do contexto do Playwright>, ... }
 //   telas: [{ arquivo, nome, aparelho, passos, momento_de?, recusar_janela?, espera?, pagina_inteira? }]
+//   ATENÇÃO: as telas rodam EM ORDEM, num servidor e num banco só. Um momento que ESCREVE (tocar em "Treinei hoje")
+//   muda as telas seguintes — use um registro diferente (outro aluno, outro pedido) em cada momento que escreve.
 //
 // Passos (um por objeto): { ir: "/url" } · { esperar: "seletor" } · { esperar_que: "expressão JS" } ·
-// { tocar: "seletor" } · { tocar_botao: "texto do botão" } · { preencher: [seletor, texto] } ·
+// { tocar: "seletor" } · { tocar_botao: "texto do botão" } · { preencher: [seletor, texto] } · { rolar_ate: "seletor" } ·
 // { escolher: [seletor, índice] } · { pausa: ms } · { tentar_cada: {variavel, valores}, passos, ate } ·
 // datas: {dia}, {dia+1}… (no fuso app.fuso_horas) ·
 // { api: { metodo, url, cabecalhos, corpo }, guardar?: { variavel, lista, onde: {campo: "contém"}, pegar, tambem?: {variavel: campo} } }
@@ -53,8 +55,11 @@ async function passo(p, s, vars, base) {
   if (s.ir !== undefined) return p.goto(base + t(s.ir));
   if (s.esperar) return p.waitForSelector(t(s.esperar), prazo);
   if (s.esperar_que) return p.waitForFunction(t(s.esperar_que), null, prazo);
-  if (s.tocar) return p.click(t(s.tocar));
-  if (s.tocar_botao) return p.getByRole("button", { name: t(s.tocar_botao) }).first().click();
+  // tocar também tem prazo: esperar 30 s (o padrão do Playwright) por um botão que não vem só atrasa a rodada
+  if (s.tocar) return p.click(t(s.tocar), prazo);
+  if (s.tocar_botao) return p.getByRole("button", { name: t(s.tocar_botao) }).first().click(prazo);
+  // { rolar_ate: "seletor" } — o print de um momento que mora no fim da página, sem precisar da página inteira
+  if (s.rolar_ate) return p.locator(t(s.rolar_ate)).first().scrollIntoViewIfNeeded(prazo);
   if (s.preencher) return p.fill(t(s.preencher[0]), t(s.preencher[1]));
   if (s.escolher) return p.selectOption(t(s.escolher[0]), { index: s.escolher[1] });
   if (s.pausa) return p.waitForTimeout(s.pausa);

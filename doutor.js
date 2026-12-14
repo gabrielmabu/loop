@@ -18,7 +18,7 @@ function conferir(raiz = process.cwd()) {
   if (pw) { try { cromo = fs.existsSync(pw.chromium.executablePath()); } catch {} }
   if (pw) ok("Chromium do Playwright", cromo, "rode: npx playwright install chromium");
   let axe = false; try { require.resolve("axe-core/axe.min.js", { paths: [raiz, __dirname] }); axe = true; } catch {}
-  ok("axe-core (acessibilidade nos prints)", axe, "rode: npm i -D axe-core");
+  ok("axe-core (acessibilidade nos prints)", axe, fs.existsSync(path.join(raiz, "package.json")) ? "rode: npm i -D axe-core" : "depois da montagem (ela cria o package.json): npm i -D axe-core");
   const f = path.join(raiz, "loop.config.json");
   let cfg = null; try { cfg = JSON.parse(fs.readFileSync(f, "utf8")); } catch {}
   ok("loop.config.json na raiz", cfg, 'rode: npx github:gabrielmabu/loop init "<o nicho>"');

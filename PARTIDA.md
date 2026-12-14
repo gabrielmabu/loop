@@ -36,8 +36,8 @@ node loop/cli.js doutor                     # o que falta neste computador, com 
 ```
 
 Logo depois, **crie você mesmo a tarefa agendada de hora em hora**, presa a ESTA sessão (que já tem o repositório),
-com a ferramenta de agendamento que você tiver (`create_trigger`, `CronCreate`, `/schedule` ou parecida), minuto
-fora do :00, com este texto:
+com a ferramenta de agendamento que você tiver (`create_trigger`, `CronCreate`, `/schedule` ou parecida) — no minuto
+que a própria ferramenta pedir —, com este texto:
 
 > Siga loop/rotina.md, "A corrida": `git pull`, `node loop/cli.js corrida inicio` e obedeça (ESPERAR encerra o
 > turno; RETOMANDO fecha ou guarda o que a rodada caída deixou; senão começa), e repita `node loop/cli.js proxima`

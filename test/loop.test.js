@@ -525,3 +525,21 @@ test("sem teto de rodadas por padrão (decisão do dono): a corrida vai até a m
   const x = proxima({ cfg: { app: { telas: [{ nome: "x" }] }, ciclo: { medir_a_cada: 99, arquiteto_a_cada: 99 } }, rodadas: [], backlog: "## Prioridade alta\n- [ ] item", corrida: c });
   assert.equal(x.acao, "CONTINUAR", "20 rodadas e segue");
 });
+
+test("atritos do personal trainer: o init lê o ramo da sessão, o --sessao vem de arquivo e diz o que leu, a saúde já sabe as rotas", () => {
+  const { spawnSync, execFileSync } = require("node:child_process");
+  const { init } = require("../init");
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "loop-ramo-"));
+  execFileSync("git", ["init", "-q", "-b", "claude/sessao-x"], { cwd: raiz });
+  init(["academia"], raiz);
+  const cfg = JSON.parse(fs.readFileSync(path.join(raiz, "loop.config.json"), "utf8"));
+  assert.equal(cfg.projeto.ramo, "claude/sessao-x");
+  assert.equal(cfg.saude.rotas.arquivo, "server.js");
+  const sessao = { external_metadata: { usage: { input_tokens: 10, output_tokens: 5 }, rate_limit_info: { status: "allowed", rateLimitType: "five_hour", resetsAt: Math.round(Date.now() / 1000) + 3600 } }, outro: "texto com 'aspas' e \"aspas\"" };
+  fs.writeFileSync(path.join(raiz, "s.json"), JSON.stringify(sessao));
+  const r = spawnSync(process.execPath, [path.join(raiz, "loop/cli.js"), "corrida", "inicio", "--sessao", "@s.json", "--so-local"], { cwd: raiz, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /lido do --sessao: uso da sessão 15 tokens · limite allowed, zera às/);
+  const r2 = spawnSync(process.execPath, [path.join(raiz, "loop/cli.js"), "corrida", "passo", "--texto", "x", "--sessao", "-", "--so-local"], { cwd: raiz, encoding: "utf8", input: JSON.stringify(sessao) });
+  assert.match(r2.stdout, /lido do --sessao/);
+});

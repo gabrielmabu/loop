@@ -18,7 +18,7 @@ Um loop repete até o objetivo — não faz um passo e espera a próxima hora. Q
 dono ou por outro agente) é o **orquestrador** de uma corrida:
 
 1. Passo 0 abaixo (pode rodar?). Depois, `loop proxima`. Antes da primeira rodada, abra o diário de bordo:
-   `loop corrida inicio --sessao '<o JSON que o get_session (sem id) devolve>'` — é dele que sai o limite de uso do plano
+   `loop corrida inicio --sessao @<arquivo com o JSON que o get_session (sem id) devolve>` (ou `--sessao -`, pela entrada) — é dele que sai o limite de uso do plano
    (sem a ferramenta get_session, só `loop corrida inicio`: o painel diz "não medido" e segue).
    **Quem decide se dá pra começar é o `corrida inicio`**, e ele responde de três jeitos:
    - `ESPERAR` (código 3): outra corrida está rodando (notícia recente). Encerre o turno, sem fazer nada.
@@ -109,8 +109,16 @@ Mecânica de loop escrita dentro do app é dívida: vai pro backlog com `(loop)`
      portão, e diga no diário "portão: voltou 2 vezes, virou a issue #N".
    - Piora de propósito: diga no diário por quê, e o dono decide. Nunca mude o portão pra ele passar.
 5. Entrada no topo do diário: data e hora, o que entrou, **"Pra ver:"** (`config.projeto.publicado.endereco` + o
-   caminho e o toque), o apoio feito e a **prova** (o final do `loop verificar` e o hash do commit).
-6. Commit no `config.projeto.ramo` com mensagem dizendo o que mudou, e push.
+   caminho e o toque), o apoio feito e a **prova** (o final do `loop verificar`). O hash não existe antes do commit:
+   escreva "commit desta entrada" — o hash de verdade vai no painel (`loop corrida fim_rodada --commit <hash>`).
+6. Commit no `config.projeto.ramo` com mensagem dizendo o que mudou, e push. Um commit só por rodada.
+
+## O dono falou no chat (e não na visão)
+
+O que o dono pede na conversa vale como a `docs/visao.md`, e vence o que o loop decidiu. O agente nunca escreve na
+visão: grave em `loop.config.json` → `produto.decidido_pelo_dono` (ex.: `"tarefas": ["…", "…"]`, `"nome": "…"`), com
+as palavras dele, e cite na decisão de montagem (ou numa `docs/decisoes/AAAA-MM-DD-dono.md`). Tarefa do dono que
+não coube na rodada vira item do backlog, na Prioridade alta, com "Serve: pedido do dono".
 
 ## Decisão em aberto: decida, com critério, e siga
 
