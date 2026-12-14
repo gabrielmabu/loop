@@ -608,3 +608,28 @@ test("verificar: no vermelho diz QUAL teste caiu, não só o resumo das últimas
   assert.deepEqual(r.cairam, ["not ok 1 - marca presença"]);
   assert.match(r.final, /caiu: not ok 1 - marca presença[\s\S]*# fail 1/);
 });
+
+test("portão: depois de um VOLTA, o conserto é comparado com a última rodada que passou", () => {
+  const { base } = require("../portao");
+  const rodadas = { a: { portao: "PASSA" }, b: { portao: "VOLTA PRO DEV" }, c: {} };
+  const ids = ["a", "b", "c"];
+  assert.equal(base(ids, "c", (d) => rodadas[d]), "a");
+  assert.equal(base(ids, "b", (d) => rodadas[d]), "a");
+  assert.equal(base(ids, "a", (d) => rodadas[d]), null);
+  // rodada antiga sem veredito gravado conta como base
+  assert.equal(base(["x", "y"], "y", () => ({})), "x");
+});
+
+test("design: texto escondido pra leitor de tela (sr-only) não conta como texto cortado", async (t) => {
+  let chromium; try { ({ chromium } = require("playwright")); } catch { return t.skip("sem playwright nesta máquina"); }
+  const { medirDesign } = require("../critico/design");
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 327, height: 600 } });
+    await page.setContent(`<style>.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+      .corta{width:60px;overflow:hidden;white-space:nowrap}</style>
+      <p><span class="sr">Editar o plano de Fulano de Tal</span></p><p class="corta">um texto comprido que não cabe aqui</p>`);
+    const m = await medirDesign(page, {});
+    assert.equal(m.textos_cortados, 1);
+  } finally { await browser.close(); }
+});

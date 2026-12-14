@@ -20,7 +20,9 @@ async function medirDesign(page, ref) {
     const pequenos = tocaveis.filter((el) => { const r = el.getBoundingClientRect(); return Math.min(r.width, r.height) < ref.alvo_toque_min; })
       .map((el) => `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""} "${(el.textContent || el.value || "").trim().slice(0, 24)}"`);
     const comTexto = todos.filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()));
-    const cortados = comTexto.filter((el) => el.scrollWidth > el.clientWidth + 1 && /hidden|clip/.test(getComputedStyle(el).overflowX)).length;
+    // texto só pra leitor de tela (o padrão "sr-only": 1px com overflow escondido) não é texto cortado
+    const soLeitor = (el) => { const r = el.getBoundingClientRect(); return r.width <= 1 || r.height <= 1; };
+    const cortados = comTexto.filter((el) => !soLeitor(el) && el.scrollWidth > el.clientWidth + 1 && /hidden|clip/.test(getComputedStyle(el).overflowX)).length;
     const fontes = [...new Set(comTexto.map((el) => Math.round(parseFloat(getComputedStyle(el).fontSize) * 2) / 2))];
     const foraEscala = ref.escala_fonte ? fontes.filter((f) => !ref.escala_fonte.some((e) => Math.abs(e - f) <= 0.5)) : [];
     const espacos = new Set();
