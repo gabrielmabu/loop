@@ -15,6 +15,9 @@ O GitHub é a única conta: guarda o código, mostra a evolução (Pages) e é p
 3. **Abra uma sessão de agente com o repositório escolhido**: claude.ai/code (no navegador ou no app do Claude),
    selecione o repositório e comece. Numa sessão que já está aberta, basta pedir "conecte o repositório
    <usuário>/<nome>" — com o app instalado, o agente anexa sozinho.
+   **O ramo:** o Claude Code na web abre num ramo próprio (`claude/...`). O loop commita a cada rodada e o Pages lê
+   a `main`: na primeira mensagem, **pergunte ao dono UMA vez** se pode trabalhar direto na `main` (o normal num
+   repositório só do loop). Sem a autorização, trabalhe no ramo da sessão e diga ao dono pra apontar o Pages pra ele.
 4. **Cole este texto** (ou: "leia https://github.com/gabrielmabu/loop/blob/main/PARTIDA.md e siga") e diga o nicho.
 5. **Ligue o Pages uma vez**: no repositório, Settings › Pages › Deploy from a branch › `main`, pasta `/docs`.
 6. **A tarefa de hora em hora quem cria é o agente**, sozinho, no passo 1 abaixo — o dono não faz nada.
