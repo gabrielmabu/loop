@@ -368,12 +368,14 @@ test("site: a tela única vira página estática pro GitHub Pages, lendo os arqu
   assert.match(fs.readFileSync(path.join(raiz, "docs/index.html"), "utf8"), /ver_sem_endereco/);
   // o app no Pages: o comando da demonstração escreve em $DEMO_SAIDA, e "O app agora" abre as telas dali (relativo)
   fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ projeto: { publicado: { ver: ["/", "/agenda#k=demo"],
-    demo: { comando: `node -e "const f=require('fs');f.mkdirSync(process.env.DEMO_SAIDA,{recursive:true});f.writeFileSync(process.env.DEMO_SAIDA+'/index.html','ok')"`, pasta: "app" } } } }));
+    demo: { comando: `node -e "const f=require('fs');f.mkdirSync(process.env.DEMO_SAIDA,{recursive:true});f.writeFileSync(process.env.DEMO_SAIDA+'/index.html','ok');f.writeFileSync(process.env.DEMO_SAIDA+'/404.html','<html><p>leva')"`, pasta: "app" } } } }));
   gerarSite(raiz);
   assert.equal(fs.readFileSync(path.join(raiz, "docs/app/index.html"), "utf8"), "ok");
   const pd = JSON.parse(fs.readFileSync(path.join(raiz, "docs/projeto.json"), "utf8"));
   assert.deepEqual(pd.ver.map((v) => v.caminho), ["app/", "app/agenda#k=demo"]);
+  assert.match(fs.readFileSync(path.join(raiz, "docs/index.html"), "utf8"), /data-corrida-demo="app\/"/, "o painel da corrida sabe onde está a demonstração");
   assert.equal(pd.demo, "app/"); assert.equal(pd.ver_sem_endereco, undefined);
+  assert.match(fs.readFileSync(path.join(raiz, "docs/404.html"), "utf8"), /data-loop-demo[\s\S]*leva/, "o Pages só lê o 404.html da raiz: o da demonstração vai pra lá");
   assert.match(pd.ver_texto, /navegador/, "a frase de cima dos botões diz o que é a demonstração");
   // comando que falha: aviso, e a evolução sai do mesmo jeito (com a demonstração que já estava lá)
   fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ projeto: { publicado: { ver: ["/"], demo: { comando: "node -e \"process.exit(1)\"", pasta: "app" } } } }));
@@ -572,4 +574,9 @@ test("painel: o \"Pra ver\" é texto com link só no que leva a algum lugar — 
   assert.deepEqual(partesPraVer("/a/demo", false), [{ link: "/a/demo", texto: "/a/demo" }]);
   assert.ok(!partesPraVer("/a/demo", true).some((p) => p.link));
   assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "..", "painel-widget.js"), "utf8"), /: "#"/);
+  // no Pages com a demonstração: cada caminho do texto abre a tela dela (relativo, o site mora em /<repositório>/)
+  const d = partesPraVer("DEMO=1 npm start → /a/demo → toque em Treinei hoje, depois /a/demo/ranking", true, "app/");
+  assert.deepEqual(d.filter((p) => p.link).map((p) => [p.texto, p.link]), [["/a/demo", "app/a/demo"], ["/a/demo/ranking", "app/a/demo/ranking"]]);
+  assert.equal(d.map((p) => p.texto).join(""), "DEMO=1 npm start → /a/demo → toque em Treinei hoje, depois /a/demo/ranking", "o texto fica inteiro");
+  assert.ok(!partesPraVer("abra http://localhost:3000/personal", true, "app/").some((p) => p.link === "app/localhost:3000/personal"));
 });
