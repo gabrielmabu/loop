@@ -177,6 +177,19 @@ function init(args, raiz = process.cwd()) {
     feito.push(`nicho pronto: ${pronto.slug}`);
   }
   for (const [rel, txt] of Object.entries(todos)) (escrever(rel, txt) ? feito : pulado).push(rel);
+  // O LOOP COMO FERRAMENTA (MCP): a partir da próxima sessão, o Claude Code abre com mcp__loop__proxima,
+  // __verificar, __registrar_rodada… prontos. Junta com o que já existir; nunca apaga servidor de ninguém.
+  const juntarJson = (rel, mexer) => {
+    const f = path.join(raiz, rel);
+    let j = {}; try { j = JSON.parse(fs.readFileSync(f, "utf8")); } catch { if (fs.existsSync(f)) { pulado.push(`${rel} (não é JSON — não mexi)`); return; } }
+    const antes = JSON.stringify(j); mexer(j);
+    if (JSON.stringify(j) === antes) return;
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, JSON.stringify(j, null, 2) + "\n"); feito.push(rel);
+  };
+  juntarJson(".mcp.json", (j) => { j.mcpServers = j.mcpServers || {}; if (!j.mcpServers.loop) j.mcpServers.loop = { command: "node", args: ["loop/cli.js", "mcp"] }; });
+  // sem isso o Claude Code pergunta se aprova o servidor do projeto — e a tarefa agendada não tem ninguém pra responder
+  juntarJson(".claude/settings.json", (j) => { const l = j.enabledMcpjsonServers || []; if (!l.includes("loop")) j.enabledMcpjsonServers = [...l, "loop"]; });
   fs.mkdirSync(path.join(raiz, "docs", "evolucao"), { recursive: true });
   const gi = path.join(raiz, ".gitignore");
   const linhas = fs.existsSync(gi) ? fs.readFileSync(gi, "utf8") : "";

@@ -8,6 +8,10 @@ configuração. Abaixo, `config.x.y` quer dizer "o campo x.y do `loop.config.jso
 Cada rodada é UM agente com UM papel de entrega e, no máximo, UM de apoio. Uma rodada faz **uma** coisa pequena e
 bem feita — nunca três pela metade.
 
+**As ferramentas `mcp__loop__*`** (o `init` liga o loop como servidor MCP no `.mcp.json`): quando a sessão tiver,
+use-as no lugar dos comandos — `proxima`, `verificar`, `registrar_rodada`, `portao`, `corrida`, `vigia`, `contribuir`
+fazem o mesmo que `node loop/cli.js <comando>`. Sem elas, o terminal; o resultado é igual.
+
 ## A corrida: repetir até a meta, não esperar o relógio
 
 Um loop repete até o objetivo — não faz um passo e espera a próxima hora. Quem é chamado (pela tarefa agendada, pelo

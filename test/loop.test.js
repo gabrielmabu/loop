@@ -450,3 +450,26 @@ test("contribuir: o atrito e o nicho voltam pro loop por um link pronto, sem cha
   assert.equal(cp.design.telas["Painel do dia"], "painel-operador");
   assert.ok(!fs.readdirSync(path.join(raiz, "docs/decisoes")).some((f) => /-nicho-/.test(f)), "oficina não tem nicho pronto");
 });
+
+test("init liga o loop como ferramenta MCP (.mcp.json + aprovação do projeto), juntando com o que já existe — e o servidor responde", () => {
+  const { init } = require("../init");
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "loop-mcpjson-"));
+  fs.writeFileSync(path.join(raiz, ".mcp.json"), JSON.stringify({ mcpServers: { outro: { command: "x" } } }));
+  fs.mkdirSync(path.join(raiz, ".claude"));
+  fs.writeFileSync(path.join(raiz, ".claude/settings.json"), JSON.stringify({ permissions: { allow: ["Bash(ls)"] }, enabledMcpjsonServers: ["outro"] }));
+  init(["padaria"], raiz);
+  const m = JSON.parse(fs.readFileSync(path.join(raiz, ".mcp.json"), "utf8"));
+  assert.deepEqual(m.mcpServers.loop, { command: "node", args: ["loop/cli.js", "mcp"] });
+  assert.ok(m.mcpServers.outro, "o servidor que já existia fica");
+  const st = JSON.parse(fs.readFileSync(path.join(raiz, ".claude/settings.json"), "utf8"));
+  assert.deepEqual(st.enabledMcpjsonServers, ["outro", "loop"]);
+  assert.deepEqual(st.permissions, { allow: ["Bash(ls)"] }, "o resto das configurações fica");
+  init(["padaria"], raiz); // de novo: não duplica
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(raiz, ".claude/settings.json"), "utf8")).enabledMcpjsonServers, ["outro", "loop"]);
+  // o comando do .mcp.json, rodado na raiz do projeto, é um servidor MCP de verdade
+  const { spawnSync } = require("node:child_process");
+  const ent = ['{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}', '{"jsonrpc":"2.0","id":2,"method":"tools/list"}'].join("\n") + "\n";
+  const r = spawnSync(m.mcpServers.loop.command, m.mcpServers.loop.args, { cwd: raiz, input: ent, encoding: "utf8", timeout: 20e3 });
+  const nomes = JSON.parse(r.stdout.trim().split("\n")[1]).result.tools.map((t) => t.name);
+  for (const n of ["proxima", "verificar", "registrar_rodada", "corrida", "vigia", "contribuir"]) assert.ok(nomes.includes(n), `falta a ferramenta ${n}`);
+});

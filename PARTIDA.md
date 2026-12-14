@@ -44,6 +44,10 @@ Não é ela que dá o ritmo (a corrida repete sozinha até a meta): é a rede de
 acaba no meio, a corrida cai, e é a tarefa da hora seguinte que percebe e recomeça. Sem nenhuma ferramenta de
 agendamento, diga ao dono, numa linha, onde criar e o texto acima; é a única coisa que você pede a ele.
 
+O `init` também liga o loop como **ferramenta MCP** (`.mcp.json`, já aprovado em `.claude/settings.json`): da
+próxima sessão em diante — a tarefa de hora em hora inclusive — o Claude Code abre com `mcp__loop__proxima`,
+`__verificar`, `__registrar_rodada`… e usa no lugar dos comandos. Nesta primeira sessão, use o terminal.
+
 O `init` copia o motor pra `./loop/` e escreve `loop.config.json`, `CLAUDE.md` e `docs/` (visão, régua, backlog,
 diário, placar). O `doutor` diz o que instalar (Playwright e Chromium pros prints, axe-core pra acessibilidade).
 
