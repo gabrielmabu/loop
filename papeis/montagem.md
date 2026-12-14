@@ -7,7 +7,9 @@ a ver, testar e medir ele. Ela pode levar mais de uma rodada; cada uma termina c
 1. **Leia** `loop.config.json` (`produto`) e `docs/visao.md`. Visão ainda só com as perguntas? Decida com critério
    de mercado (2 ou 3 buscas sobre o que os apps do nicho fazem) e registre em `docs/decisoes/AAAA-MM-DD-montagem.md`:
    pra quem é, as 3 a 5 tarefas, o que fica de fora. Nome do produto sem dono? Decida também ("Decisão em aberto").
-   Nunca escreva na `docs/visao.md` — ela é do dono.
+   Nunca escreva na `docs/visao.md` — ela é do dono. **Tem `docs/decisoes/*-nicho-*.md`?** É o ponto de partida que
+   alguém já rodando o loop neste nicho deixou: parta dele (uma busca pra conferir, não três pra refazer) e escreva
+   na sua decisão de montagem o que manteve e o que mudou.
 2. **A pilha mais simples que roda em qualquer lugar sem conta nenhuma**: Node 22 + Express + `node:sqlite`
    (embutido no Node), HTML/CSS/JS sem build. Um `npm start` sobe tudo; o banco aceita `DB_PATH=:memory:`; uma
    variável (ex.: `DEMO=1`) semeia dados de demonstração — é por eles que o dono e os prints veem o app cheio.

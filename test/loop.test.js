@@ -414,3 +414,39 @@ test("vigia: acusa o ciclo que não evolui — e fica calado no que evolui; o pr
   assert.equal(y.acao, "CONTINUAR"); assert.notEqual(y.apoio, "arquiteto"); assert.ok(y.vigia?.persiste);
   assert.equal(proxima({ cfg, rodadas: bom, backlog: "## Prioridade alta\n- [ ] item" }).vigia, null);
 });
+
+test("contribuir: o atrito e o nicho voltam pro loop por um link pronto, sem chave e sem segredo — e o nicho pronto vira o ponto de partida do próximo", () => {
+  const { contribuir, semSegredos } = require("../contribuir");
+  const { init } = require("../init");
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "loop-contrib-"));
+  init(["oficina mecânica"], raiz);
+  assert.match(contribuir(["atritos"], raiz).texto, /nada novo/, "sem atrito, nada sai");
+  fs.writeFileSync(path.join(raiz, "docs/decisoes/atritos-do-loop.md"), "# Atritos\n\n- `loop registrar` falhou: bad revision\n- o papel X não diz Y (token ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789)\n");
+  const r = contribuir(["atritos"], raiz);
+  const u = new URL(r.link);
+  assert.equal(u.origin + u.pathname, "https://github.com/gabrielmabu/loop/issues/new");
+  assert.equal(u.searchParams.get("labels"), "atrito");
+  assert.match(u.searchParams.get("title"), /oficina mecânica \(2\)/);
+  assert.match(u.searchParams.get("body"), /bad revision/);
+  assert.doesNotMatch(u.searchParams.get("body"), /ghp_/, "token nunca sai");
+  assert.match(contribuir(["atritos"], raiz).texto, /nada novo/, "o que já foi não vai de novo");
+  assert.ok(contribuir(["atritos", "--de-novo"], raiz).link, "--de-novo refaz");
+  // a chave do painel some do nicho
+  const n = new URL(contribuir(["nicho"], raiz).link).searchParams;
+  assert.equal(n.get("labels"), "nicho");
+  assert.doesNotMatch(semSegredos(fs.readFileSync(path.join(raiz, "loop.config.json"), "utf8")), new RegExp(JSON.parse(fs.readFileSync(path.join(raiz, "loop.config.json"), "utf8")).painel.chave));
+  // texto grande demais pro endereço: corta e diz
+  fs.appendFileSync(path.join(raiz, "docs/decisoes/atritos-do-loop.md"), Array.from({ length: 400 }, (_, i) => `- atrito comprido número ${i} ${"x".repeat(40)}`).join("\n"));
+  const g = contribuir(["atritos"], raiz);
+  assert.ok(g.cortado && g.link.length <= 7000);
+  // o nicho pronto: pet shop já está no loop — o init começa dali, e um nicho sem pasta continua em branco
+  const pet = fs.mkdtempSync(path.join(os.tmpdir(), "loop-pet-"));
+  const ri = init(["pet shop"], pet);
+  assert.ok(ri.feito.includes("nicho pronto: pet-shop"));
+  assert.ok(fs.readdirSync(path.join(pet, "docs/decisoes")).some((f) => /-nicho-pet-shop\.md$/.test(f)));
+  assert.match(fs.readFileSync(path.join(pet, "docs/backlog.md"), "utf8"), /Ficha do pet/);
+  assert.doesNotMatch(fs.readFileSync(path.join(pet, "docs/backlog.md"), "utf8"), /^\s*- \[x\]|\(design\)/m, "o próximo começa com tudo aberto");
+  const cp = JSON.parse(fs.readFileSync(path.join(pet, "loop.config.json"), "utf8"));
+  assert.equal(cp.design.telas["Painel do dia"], "painel-operador");
+  assert.ok(!fs.readdirSync(path.join(raiz, "docs/decisoes")).some((f) => /-nicho-/.test(f)), "oficina não tem nicho pronto");
+});

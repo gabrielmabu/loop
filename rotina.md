@@ -35,14 +35,19 @@ dono ou por outro agente) é o **orquestrador** de uma corrida:
    ele voltar, `loop corrida fim_rodada --commit <hash> --portao <PASSA|VOLTA> --texto "<o que entrou>" --pra-ver <link>
    --tokens <o total_tokens que a ferramenta Agent devolveu no fim> --sessao '<get_session>'` — o uso da sessão só anda
    quando o turno termina, então o `--tokens` é a medida da rodada que sempre existe. O painel fora do ar é aviso, nunca motivo pra parar.
-3. **PARAR** → acabou a corrida (`loop corrida fim --motivo "<o que o proxima disse>" --sessao '<get_session>'`). Meta atingida: diga ao dono. Travada: abra issue `defeito` com o item e o que as
+3. **Devolva ao loop o que aprendeu** (no fim de toda corrida, PARAR ou limite): `loop contribuir atritos` — se há
+   atrito novo em `docs/decisoes/atritos-do-loop.md`, ele dá um link pronto (ou manda direto com `--enviar`, se o `gh`
+   tiver acesso). Mande o link ao dono numa linha: ele toca, confere e envia. Na primeira corrida que PARAR pela meta
+   num nicho que ainda não está em `loop/nichos/`, `loop contribuir nicho` também. Nunca segredo: o comando tira a
+   chave do painel e o que parecer token; e não ponha dado de cliente de verdade em atrito.
+4. **PARAR** → acabou a corrida (`loop corrida fim --motivo "<o que o proxima disse>" --sessao '<get_session>'`). Meta atingida: diga ao dono. Travada: abra issue `defeito` com o item e o que as
    rodadas tentaram, e diga ao dono.
-4. Limite: `config.ciclo.max_rodadas_por_corrida` rodadas por corrida. O agendamento recomeça a próxima corrida de
+5. Limite: `config.ciclo.max_rodadas_por_corrida` rodadas por corrida. O agendamento recomeça a próxima corrida de
    onde esta parou — o despertador só existe pra isso, não pra ditar o ritmo.
-5. **A tarefa de hora em hora é a rede de segurança**, não o motor: ela acorda, roda `loop corrida inicio` e obedece
+6. **A tarefa de hora em hora é a rede de segurança**, não o motor: ela acorda, roda `loop corrida inicio` e obedece
    (ESPERAR / RETOMANDO / começa). É ela que recomeça sozinha a corrida que caiu quando o crédito acabou — sem ela,
    o loop para no primeiro limite do plano e só volta quando alguém lembrar.
-6. **O vigia** (`loop vigia`) é o juiz do próprio ciclo: rodadas sem mudar código, o juiz cego que não melhora, o
+7. **O vigia** (`loop vigia`) é o juiz do próprio ciclo: rodadas sem mudar código, o juiz cego que não melhora, o
    portão devolvendo seguido, corridas terminando travadas ou caídas. O `loop proxima` já lê ele: acusou, a próxima
    rodada tem o **arquiteto** pra mudar de abordagem; acusou de novo depois do arquiteto, o `proxima` diz VIGIA —
    abra uma issue com o rótulo `vigia` (o texto que ele deu) e siga com o próximo item. Quem acusa é a regra, não você.

@@ -63,6 +63,11 @@ const FERRAMENTAS = {
     rodar: (a) => cli(["corrida", a.tipo, ...["texto", "tokens", "commit", "motivo"].flatMap((k) => (a[k] != null && a[k] !== "" ? [`--${k}`, String(a[k])] : []))]),
   },
   vigia: { descricao: "O juiz do próprio ciclo: OK, ou ATENÇÃO com os sinais de loop fechado (rodadas sem código, juiz parado, portão devolvendo, corridas travadas/caídas) e o que fazer.", entrada: {}, rodar: () => cli(["vigia"]) },
+  contribuir: {
+    descricao: "Devolve ao repositório do loop o que este projeto aprendeu: 'atritos' (o que travou, de docs/decisoes/atritos-do-loop.md) ou 'nicho' (o ponto de partida do nicho). Devolve um link pronto pro dono enviar; com enviar:true, tenta mandar direto pelo gh.",
+    entrada: { tipo: { type: "string", enum: ["atritos", "nicho"] }, enviar: { type: "boolean" } }, obrigatorio: ["tipo"],
+    rodar: (a) => cli(["contribuir", a.tipo, ...(a.enviar ? ["--enviar"] : [])]),
+  },
   site: { descricao: "Refaz a tela única como página estática em docs/ (pro GitHub Pages: Settings › Pages › main, pasta /docs). Roda sozinho a cada registrar.", entrada: {}, rodar: () => cli(["site"]) },
 };
 

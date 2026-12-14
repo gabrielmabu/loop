@@ -12,6 +12,10 @@ node loop/cli.js doutor                       # o que falta instalar
 node loop/cli.js proxima                      # o código diz CONTINUAR (qual papel, qual item) ou PARAR
 ```
 
+**Contribuir é como numa Wikipédia:** quem roda o loop num nicho devolve o que travou (`loop contribuir atritos`) e
+o ponto de partida do nicho (`loop contribuir nicho`), por um link pronto, sem chave — ver [`CONTRIBUINDO.md`](CONTRIBUINDO.md).
+Nichos que já começam prontos: `nichos/` (pet shop).
+
 Nasceu no laboratório Fila Viva (um app de fila pra salão); o exemplo da configuração dele está em
 `exemplos/fila-viva.loop.config.json`.
 

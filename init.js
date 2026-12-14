@@ -128,6 +128,7 @@ Este projeto é desenvolvido por um **time de agentes em loop** (a pasta \`loop/
 | Arquivo | O que é |
 |---|---|
 | \`loop/\` | o motor do loop (não edite: \`npx github:gabrielmabu/loop atualizar\` troca ele) |
+| \`docs/decisoes/atritos-do-loop.md\` | **o que travou no loop** (instrução que faltou, comando que falhou, regra contraditória): uma linha por atrito, com o comando e a mensagem. No fim da corrida, \`node loop/cli.js contribuir atritos\` devolve isso ao repositório do loop |
 | \`loop.config.json\` | tudo que é deste projeto: produto, comandos verdes, como ver o app, régua de design |
 | \`docs/visao.md\` | a visão — do dono, os agentes não mudam |
 | \`docs/backlog.md\`, \`docs/diario.md\`, \`docs/decisoes/\` | o que vem, o que foi feito (com prova) e as propostas |
@@ -159,6 +160,22 @@ function init(args, raiz = process.cwd()) {
   };
   const pulado = [];
   const todos = { "loop.config.json": JSON.stringify(config(dados), null, 2) + "\n", ...ARQUIVOS(dados), "CLAUDE.md": CLAUDE(dados) };
+  // NICHO PRONTO (nichos/<nicho>/, contribuído por quem já rodou o loop nele): a montagem parte da decisão de lá, o
+  // backlog já nasce com as tarefas, e a busca de design já sabe o que procurar. A visão do dono continua vencendo.
+  const pronto = nichoPronto(nicho);
+  if (pronto) {
+    const cfg = JSON.parse(todos["loop.config.json"]);
+    const n = pronto.ajustes || {};
+    if (n.produto?.quem_usa && !cfg.produto.quem_usa) cfg.produto.quem_usa = n.produto.quem_usa;
+    if (n.design?.busca?.telas) cfg.design.busca.telas = { ...n.design.busca.telas, ...(cfg.design.busca.telas || {}) };
+    if (n.design?.telas) cfg.design.telas = { ...n.design.telas, ...(cfg.design.telas || {}) };
+    todos["loop.config.json"] = JSON.stringify(cfg, null, 2) + "\n";
+    if (pronto.backlog) todos["docs/backlog.md"] = pronto.backlog;
+    if (pronto.decisao) todos[`docs/decisoes/${new Date().toISOString().slice(0, 10)}-nicho-${pronto.slug}.md`] =
+      `> **Ponto de partida do nicho** — veio de \`loop/nichos/${pronto.slug}/\` (o que outra pessoa aprendeu rodando o loop neste nicho).\n` +
+      "> A montagem parte daqui: não pesquise o mercado de novo, confira. O nome e o resto podem mudar; a `docs/visao.md` do dono vence.\n\n" + pronto.decisao;
+    feito.push(`nicho pronto: ${pronto.slug}`);
+  }
   for (const [rel, txt] of Object.entries(todos)) (escrever(rel, txt) ? feito : pulado).push(rel);
   fs.mkdirSync(path.join(raiz, "docs", "evolucao"), { recursive: true });
   const gi = path.join(raiz, ".gitignore");
@@ -167,7 +184,16 @@ function init(args, raiz = process.cwd()) {
   return { feito, pulado };
 }
 
-module.exports = { init, config, copiarMotor };
+function nichoPronto(nicho) {
+  const slug = require("./contribuir").slug(nicho);
+  const dir = path.join(MOTOR, "nichos", slug);
+  if (!slug || !fs.existsSync(dir)) return null;
+  const ler = (f) => { try { return fs.readFileSync(path.join(dir, f), "utf8"); } catch { return null; } };
+  let ajustes = null; try { ajustes = JSON.parse(ler("nicho.json")); } catch {}
+  return { slug, decisao: ler("decisao.md"), backlog: ler("backlog.md"), ajustes };
+}
+
+module.exports = { init, config, copiarMotor, nichoPronto };
 
 if (require.main === module) {
   try {
