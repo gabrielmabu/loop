@@ -225,6 +225,15 @@ function refazerIndice() {
   try { require("./site").gerarSite(RAIZ_REPO); } catch (e) { console.warn(`aviso: site estático não refeito (${e.message})`); }
 }
 
+// A pasta de uma rodada já gravada: aceita o nome ("2026-12-14-1543-dev") ou o caminho, relativo à raiz ou não
+// ("docs/evolucao/2026-12-14-1543-dev", como o `loop juiz` usa). Sem ela, uma frase — nunca o erro do Node.
+function rodadaGravada(x) {
+  const candidatos = [path.resolve(RAIZ_REPO, x), path.resolve(x), path.join(PASTA, path.basename(String(x)))];
+  const f = candidatos.map((c) => path.join(c, "rodada.json")).find((c) => fs.existsSync(c));
+  if (!f) { console.error(`não achei a rodada "${x}": passe o nome de uma pasta de ${path.relative(RAIZ_REPO, PASTA) || "."} (ex.: 2026-12-14-1543-dev)`); process.exit(2); }
+  return f;
+}
+
 (async () => {
   const a = args();
   if (a["so-indice"]) return refazerIndice();
@@ -232,7 +241,7 @@ function refazerIndice() {
   // Só os TEXTOS de uma rodada já gravada (os números, prints e juiz ficam): npm run evolucao -- --textos <pasta>
   // --titulo "…" --identificado "…" --implementado "…" --pra-ver "…" — pra quem gravou a pasta antes de terminar.
   if (typeof a.textos === "string") {
-    const f = path.join(PASTA, a.textos, "rodada.json");
+    const f = rodadaGravada(a.textos);
     const r = JSON.parse(fs.readFileSync(f, "utf8"));
     if (typeof a.titulo === "string") r.titulo = a.titulo;
     if (typeof a.identificado === "string") r.identificado = lista(a.identificado);
@@ -243,7 +252,7 @@ function refazerIndice() {
     return refazerIndice();
   }
   if (a["medir-pasta"]) { // refaz só a saúde de uma rodada já guardada (pra rodadas antigas)
-    const f = path.join(PASTA, a["medir-pasta"], "rodada.json");
+    const f = rodadaGravada(a["medir-pasta"]);
     const r = JSON.parse(fs.readFileSync(f, "utf8"));
     r.saude = medirSaude(a.raiz ? path.resolve(a.raiz) : RAIZ_REPO);
     fs.writeFileSync(f, JSON.stringify(r, null, 2) + "\n");

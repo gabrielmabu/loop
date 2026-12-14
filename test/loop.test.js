@@ -580,3 +580,20 @@ test("painel: o \"Pra ver\" é texto com link só no que leva a algum lugar — 
   assert.equal(d.map((p) => p.texto).join(""), "DEMO=1 npm start → /a/demo → toque em Treinei hoje, depois /a/demo/ranking", "o texto fica inteiro");
   assert.ok(!partesPraVer("abra http://localhost:3000/personal", true, "app/").some((p) => p.link === "app/localhost:3000/personal"));
 });
+
+test("registrar --textos aceita o nome da pasta ou o caminho dela (como o juiz usa), e sem ela diz uma frase", () => {
+  const { spawnSync } = require("node:child_process");
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "loop-textos-"));
+  fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ projeto: { documentos: { evolucao: "docs/evolucao" } } }));
+  const pasta = path.join(raiz, "docs/evolucao/2026-12-14-1543-dev");
+  fs.mkdirSync(pasta, { recursive: true });
+  fs.writeFileSync(path.join(pasta, "rodada.json"), JSON.stringify({ data: "2026-12-14T15:43:00Z", papel: "Dev", titulo: "antes", prints: [] }));
+  const evo = path.join(__dirname, "..", "evolucao.js");
+  for (const [arg, titulo] of [["docs/evolucao/2026-12-14-1543-dev", "pelo caminho"], ["2026-12-14-1543-dev", "pelo nome"]]) {
+    const r = spawnSync(process.execPath, [evo, "--textos", arg, "--titulo", titulo], { cwd: raiz, encoding: "utf8" });
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(pasta, "rodada.json"), "utf8")).titulo, titulo);
+  }
+  const r = spawnSync(process.execPath, [evo, "--textos", "nao-existe", "--titulo", "x"], { cwd: raiz, encoding: "utf8" });
+  assert.equal(r.status, 2); assert.match(r.stderr, /não achei a rodada "nao-existe"/); assert.doesNotMatch(r.stderr, /ENOENT/);
+});
