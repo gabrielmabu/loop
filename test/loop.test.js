@@ -633,3 +633,11 @@ test("design: texto escondido pra leitor de tela (sr-only) não conta como texto
     assert.equal(m.textos_cortados, 1);
   } finally { await browser.close(); }
 });
+
+test("portão aceita o caminho da pasta da rodada, não só o nome", () => {
+  const fs = require("node:fs"), os = require("node:os"), path = require("node:path"), { execFileSync } = require("node:child_process");
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "portao-"));
+  for (const d of ["2026-01-01-1000-dev", "2026-01-01-1100-dev"]) { fs.mkdirSync(path.join(raiz, "docs/evolucao", d), { recursive: true }); fs.writeFileSync(path.join(raiz, "docs/evolucao", d, "rodada.json"), "{}"); }
+  const saida = execFileSync(process.execPath, [path.join(__dirname, "..", "portao.js"), "docs/evolucao/2026-01-01-1100-dev"], { cwd: raiz, encoding: "utf8" });
+  assert.match(saida, /^PASSA — 2026-01-01-1100-dev/);
+});
