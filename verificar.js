@@ -14,7 +14,11 @@ function verificar(lista, raiz = process.cwd(), { prazo_ms = 600000 } = {}) {
     const marca = v.verde ? new RegExp(v.verde, "m").test(saida) : true;
     const verde = r.status === 0 && marca;
     const motivo = verde ? null : r.error ? `não rodou (${r.error.message})` : r.status !== 0 ? `saiu com código ${r.status}` : `a saída não tem a marca de verde (${v.verde})`;
-    return { comando: v.comando, verde, motivo, final: saida.trim().split("\n").filter((l) => !/^\(node:\d+\)|ExperimentalWarning|--trace-warnings|\[UNDICI-/.test(l)).slice(-3).join("\n") };
+    const linhas = saida.trim().split("\n").filter((l) => !/^\(node:\d+\)|ExperimentalWarning|--trace-warnings|\[UNDICI-/.test(l));
+    // vermelho: QUAL teste caiu (TAP "not ok", ou as linhas de FALHOU/✗ dos testes no navegador), antes do final —
+    // as 3 últimas linhas sozinhas são o resumo ("# fail 1") e escondem o nome
+    const cairam = verde ? [] : [...new Set(linhas.filter((l) => /^\s*not ok \d+|FALHOU|^\s*✗/.test(l)).map((l) => l.trim()))].slice(0, 10);
+    return { comando: v.comando, verde, motivo, cairam, final: [...cairam.map((l) => "caiu: " + l), ...linhas.slice(-3)].join("\n") };
   });
 }
 
