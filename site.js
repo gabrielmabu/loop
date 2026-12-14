@@ -24,15 +24,15 @@ function gerarSite(raiz = process.cwd(), cfg = lerConfig(raiz)) {
   if (rel.startsWith("..")) throw new Error(`a pasta da evolução (${docs.evolucao}) precisa ficar dentro da do site (${docs.site || "docs"})`);
   const pub = (cfg.projeto || {}).publicado || {};
   fs.mkdirSync(site, { recursive: true });
+  // O app no Pages: sem servidor, o que abre é a DEMONSTRAÇÃO estática (o app rodando no navegador, com os dados de
+  // demonstração), que o comando de projeto.publicado.demo escreve em <site>/<pasta>. Endereço publicado ganha dela.
+  const demo = gerarDemo(raiz, site, pub.demo);
   let html = fs.readFileSync(path.join(__dirname, "evolucao.html"), "utf8");
-  html = html.replace('<div data-corrida="/corrida"></div>', `<div data-corrida data-corrida-resumo="${rel}/corrida-resumo.json"></div>`)
+  html = html.replace('<div data-corrida="/corrida"></div>', `<div data-corrida data-corrida-resumo="${rel}/corrida-resumo.json"${demo && !pub.endereco ? ` data-corrida-demo="${demo}"` : ""}></div>`)
     .replace('<script src="/corrida/widget.js"></script>', `<script>window.LOOP_EVO = { arquivos: "${rel}", projeto: "projeto.json" };</script>\n<script src="widget.js"></script>`);
   fs.writeFileSync(path.join(site, "index.html"), html);
   fs.copyFileSync(path.join(__dirname, "painel-widget.js"), path.join(site, "widget.js"));
   fs.writeFileSync(path.join(site, ".nojekyll"), "");
-  // O app no Pages: sem servidor, o que abre é a DEMONSTRAÇÃO estática (o app rodando no navegador, com os dados de
-  // demonstração), que o comando de projeto.publicado.demo escreve em <site>/<pasta>. Endereço publicado ganha dela.
-  const demo = gerarDemo(raiz, site, pub.demo);
   const lista = (pub.ver || []).map((v) => (typeof v === "string" ? { caminho: v } : v));
   const ver = pub.endereco ? lista.map((v) => ({ ...v, caminho: pub.endereco.replace(/\/$/, "") + v.caminho }))
     // relativo à página: no Pages ela mora em /<repositório>/, e "/a/demo" cairia fora do site
@@ -63,6 +63,12 @@ function gerarDemo(raiz, site, demo) {
     } catch (e) {
       console.log(`aviso: a demonstração (${demo.comando}) falhou — ${String(e.stderr || e.message).trim().split("\n").slice(-1)[0]}`);
     }
+  }
+  // o Pages só lê o 404.html da RAIZ do site: é ele que leva o caminho sem arquivo (o link de um aluno novo) pra
+  // tela certa. A demonstração escreve o dela; o loop leva pra raiz — sem pisar num 404.html que o site já tenha.
+  const n404 = path.join(saida, "404.html"), raiz404 = path.join(site, "404.html");
+  if (fs.existsSync(n404) && (!fs.existsSync(raiz404) || fs.readFileSync(raiz404, "utf8").includes("data-loop-demo"))) {
+    fs.writeFileSync(raiz404, fs.readFileSync(n404, "utf8").replace(/<html\b/i, '<html data-loop-demo'));
   }
   return fs.existsSync(path.join(saida, "index.html")) ? pasta + "/" : null;
 }

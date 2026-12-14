@@ -98,11 +98,14 @@ function el(tag, props = {}, ...filhos) {
   for (const f of filhos.flat()) if (f != null && f !== false) e.append(f.nodeType ? f : String(f));
   return e;
 }
-async function api(caminho) { const r = await fetch(caminho); if (!r.ok) throw new Error(String(r.status)); return r.json(); }
+// sem cache: o Pages manda guardar por 10 minutos, e o dono veria a versão de antes do último commit
+async function api(caminho) { const r = await fetch(caminho + (caminho.includes("?") ? "&" : "?") + "t=" + Date.now(), { cache: "no-store" }); if (!r.ok) throw new Error(String(r.status)); return r.json(); }
 // O cabeçalho vem da configuração do projeto (/evolucao/projeto.json): o nome, as telas pra ver e os documentos.
 const ROTULO_DOC = { backlog: ["Backlog", "o que vem a seguir"], diario: ["Diário", "uma entrada por rodada"], placar: ["Placar", "as propostas acertaram?"], decisoes: ["Decisões", "propostas e decisões em aberto"], visao: ["Visão", "a sua — os agentes não mudam"], regua: ["Régua", "o que é profissional, medido"] };
-(async () => {
+let DEMO = null; // "app/" quando o Pages tem a demonstração: os caminhos do "Pra ver" abrem as telas dela
+const projetoPronto = (async () => {
   let p; try { p = await api(EVO.projeto); } catch { return; }
+  DEMO = p.demo || null;
   if (p.nome) { document.getElementById("nome-projeto").textContent = p.nome; document.title = `Evolução — ${p.nome}`; }
   const ver = p.ver || [];
   if (ver.length) {
@@ -171,7 +174,7 @@ function blocoTelas(r, refs) {
   return out;
 }
 // texto com link de verdade (o "Pra ver no app" vinha como texto solto)
-const comLinks = (t) => String(t).split(/(https?:\/\/\S+)/).map((p) => /^https?:\/\//.test(p) ? el("a", { href: p, class: "link" }, p) : p);
+const comLinks = (t) => (window.LOOP_PRA_VER ? window.LOOP_PRA_VER(t, !!window.LOOP_EVO, DEMO) : [{ texto: String(t) }]).map((p) => p.link ? el("a", { href: p.link, class: "link" }, p.texto) : p.texto);
 const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 function figura(src, legenda, ref) {
@@ -250,6 +253,7 @@ document.getElementById("aba-tempo").onclick = () => { location.hash = "tempo"; 
 window.addEventListener("hashchange", render);
 
 (async () => {
+  await projetoPronto;
   try { dados.rodadas = await api(EVO.arquivos + "/indice.json"); } catch { dados.rodadas = []; }
   try { dados.escritorio = await api(EVO.arquivos + "/escritorio.json"); } catch {}
   render();

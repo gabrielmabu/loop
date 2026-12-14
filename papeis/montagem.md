@@ -39,7 +39,7 @@ a ver, testar e medir ele. Ela pode levar mais de uma rodada; cada uma termina c
    passa `docs/app`) os mesmos HTML, CSS e JS do app, com a API atendida DENTRO do navegador — as mesmas funções do
    servidor, num banco em memória (ex.: SQLite em WebAssembly, `sql.js`, grátis e sem chave) com os dados de
    demonstração. Cada caminho de `publicado.ver` precisa abrir no Pages (um `index.html` por caminho, ou o
-   `404.html` levando pra tela certa), e os links internos são relativos (o site mora em `/<repositório>/`). O e2e
+   `404.html` da demonstração levando pra tela certa — o `loop site` copia ele pra raiz do site, que é o único que o Pages lê), e os links internos são relativos (o site mora em `/<repositório>/`). O e2e
    abre a demonstração estática e faz a tarefa 1 nela. O `loop site` (a cada `registrar`) roda o comando, e "O app
    agora" passa a abrir as telas de `https://<usuário>.github.io/<repositório>/app/`. O que muda dado volta ao começo
    quando a página recarrega — é demonstração.
