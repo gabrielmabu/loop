@@ -42,7 +42,11 @@ function julgar(antes, depois) {
   if (ja && jd) for (const [tela, x] of Object.entries(jd)) {
     if (ja[tela] && x.nao_atende > ja[tela].nao_atende) motivos.push(`juiz cego, ${tela}: ${ja[tela].nao_atende} → ${x.nao_atende} itens que não atendem`);
   }
-  return { passa: !motivos.length, motivos };
+  // o que foi medido, sempre — PASSA sem número é o portão pedindo confiança
+  const medido = [...Object.entries(PIORA_SE_SOBE), ...Object.entries(PIORA_SE_DESCE)]
+    .map(([c, nome]) => [nome, ler(antes, c), ler(depois, c)]).filter(([, a, d]) => typeof a === "number" && typeof d === "number")
+    .map(([nome, a, d]) => `${nome} ${a}${a === d ? "" : ` → ${d}`}`);
+  return { passa: !motivos.length, motivos, medido };
 }
 
 module.exports = { julgar, PIORA_SE_SOBE, PIORA_SE_DESCE };
@@ -62,7 +66,7 @@ function pastaDasRodadas(raiz) { try { return JSON.parse(require("node:fs").read
   if (i < 0) { console.error(`não achei a rodada ${id}`); process.exit(2); }
   const ler = (d) => JSON.parse(fs.readFileSync(path.join(PASTA, d, "rodada.json"), "utf8"));
   const r = julgar(i > 0 ? ler(ids[i - 1]) : null, ler(id));
-  if (r.passa) { console.log(`PASSA — ${id}${r.nota ? ` (${r.nota})` : ""}: nada piorou em relação a ${ids[i - 1] || "nada"}`); process.exit(0); }
+  if (r.passa) { console.log(`PASSA — ${id}${r.nota ? ` (${r.nota})` : ""}: nada piorou em relação a ${ids[i - 1] || "nada"}${r.medido?.length ? `\nmedido: ${r.medido.join(" · ")}` : ""}`); process.exit(0); }
   console.log(`VOLTA PRO DEV — ${id} piorou em relação a ${ids[i - 1]}:\n- ${r.motivos.join("\n- ")}`);
   process.exit(1);
 }

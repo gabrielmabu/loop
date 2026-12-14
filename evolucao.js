@@ -277,8 +277,10 @@ function refazerIndice() {
   // design.acabamento (opcional): um tipo da biblioteca que vale pra TODA tela, somado aos itens da tarefa dela
   const acab = (config.design || {}).acabamento ? padraoDe(config.design.acabamento) : null;
   for (const [tela, tipo] of Object.entries((config.design || {}).telas || {})) {
-    const pd = padraoDe(tipo);
+    const pd = tipo ? padraoDe(tipo) : null;
     if (pd) design.padroes[tela] = acab ? { nome: `${pd.nome} + ${acab.nome}`, itens: [...pd.itens, ...acab.itens] } : pd;
+    // tarefa que a biblioteca ainda não tem (null): só o acabamento — cobrar itens de outra tarefa seria julgar errado
+    else if (acab) design.padroes[tela] = acab;
   }
   const { baixarVisuais } = require(path.join(__dirname, "critico", "referencias.js"));
   const daRodada = []; // nenhuma referência escolhida na mão: quem escolhe é a busca do código (design.busca)

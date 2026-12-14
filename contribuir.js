@@ -42,12 +42,12 @@ function montarAtritos(raiz, cfg, todosDeNovo) {
   const { itens } = atritosNovos(raiz, todosDeNovo);
   if (!itens.length) return null;
   const nicho = (cfg.produto || {}).nicho || "?";
-  return {
-    titulo: `Atritos do loop num app de ${nicho} (${itens.length})`, rotulo: "atrito", itens,
-    corpo: semSegredos([`Rodando o loop num app de **${nicho}**, estes pontos travaram, faltaram ou obrigaram a adivinhar:`, "",
-      ...itens, "", `Versão do motor: ${versaoDoMotor(raiz)}.`, "", "_Mandado por `loop contribuir atritos`._"].join("\n")),
-  };
+  const s = { titulo: `Atritos do loop num app de ${nicho} (${itens.length})`, rotulo: "atrito", itens, nicho, versao: versaoDoMotor(raiz) };
+  s.corpo = corpoDosAtritos(s, itens);
+  return s;
 }
+const corpoDosAtritos = (s, itens) => semSegredos([`Rodando o loop num app de **${s.nicho}**, estes pontos travaram, faltaram ou obrigaram a adivinhar:`, "",
+  ...itens, "", `Versão do motor: ${s.versao}.`, "", "_Mandado por `loop contribuir atritos`._"].join("\n"));
 
 function montarNicho(raiz, cfg) {
   const nicho = (cfg.produto || {}).nicho;
@@ -73,6 +73,16 @@ function montarNicho(raiz, cfg) {
 function versaoDoMotor(raiz) {
   try { return JSON.parse(fs.readFileSync(path.join(raiz, "loop", "package.json"), "utf8")).version; } catch {}
   try { return JSON.parse(fs.readFileSync(path.join(__dirname, "package.json"), "utf8")).version; } catch { return "?"; }
+}
+
+// atrito a atrito em quantos links precisar: cortar no meio perdia os de trás (o ensaio do personal mandou 15 de 23)
+function links(upstream, s) {
+  if (s.rotulo !== "atrito" || !link(upstream, s).cortado || !s.itens || s.itens.length < 2) return [link(upstream, s)];
+  const partes = []; let atual = [];
+  const caberia = (itens) => !link(upstream, { ...s, titulo: `${s.titulo} — parte 99 de 99`, corpo: corpoDosAtritos(s, itens) }).cortado;
+  for (const it of s.itens) { if (atual.length && !caberia([...atual, it])) { partes.push(atual); atual = []; } atual.push(it); }
+  if (atual.length) partes.push(atual);
+  return partes.map((itens, i) => link(upstream, { ...s, titulo: `${s.titulo} — parte ${i + 1} de ${partes.length}`, corpo: corpoDosAtritos(s, itens) }));
 }
 
 function link(upstream, s) {
@@ -108,9 +118,11 @@ function contribuir(args, raiz = process.cwd()) {
     try { const url = enviarComGh(upstream, s); marcarEnviado(raiz, s); return { enviado: url, texto: `mandado: ${url}` }; }
     catch (e) { /* sem gh, sem acesso: cai no link — nunca pede chave */ }
   }
-  const l = link(upstream, s);
+  const ls = links(upstream, s);
   marcarEnviado(raiz, s);
-  return { link: l.url, cortado: l.cortado, texto: `abra este link logado no GitHub, confira e toque em "Submit new issue"${l.cortado ? " (o texto foi cortado pra caber no link)" : ""}. Os atritos ficam marcados como mandados; se o link não foi enviado, \`--de-novo\` refaz:\n${l.url}` };
+  const varios = ls.length > 1;
+  return { link: ls[0].url, links: ls.map((l) => l.url), cortado: ls.some((l) => l.cortado),
+    texto: `abra ${varios ? `estes ${ls.length} links` : "este link"} logado no GitHub, confira e toque em "Submit new issue"${ls.some((l) => l.cortado) ? " (o texto foi cortado pra caber no link)" : ""}. Os atritos ficam marcados como mandados; se não foi enviado, \`--de-novo\` refaz:\n${ls.map((l) => l.url).join("\n\n")}` };
 }
 
 module.exports = { contribuir, montarAtritos, montarNicho, semSegredos, link, slug, UPSTREAM_PADRAO };

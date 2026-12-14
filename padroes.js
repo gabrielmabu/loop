@@ -74,6 +74,34 @@ const PADROES = {
       ["A tela não depende de toque e não tem nada que só funciona com mouse", "uso em parede"],
     ],
   },
+  "ranking": {
+    nome: "Ranking, placar ou competição (quem está na frente)",
+    itens: [
+      ["A posição de QUEM ESTÁ OLHANDO aparece sem rolar, mesmo que ele não esteja no topo", "NN: visibilidade do status; relevância pessoal"],
+      ["Diz em frase o que conta pro ranking e de quando a quando (\"presenças dos últimos 30 dias\")", "NN: correspondência com o mundo real"],
+      ["O que falta pra subir uma posição está dito (\"mais 2 treinos passa a Ana\")", "NN: ajudar a decidir o próximo passo"],
+      ["Empate e quem ainda não pontuou têm tratamento claro, sem lista vazia sem explicação", "NN: estados vazios"],
+      ["Os primeiros se destacam, mas a lista inteira continua legível e compacta", "M3: listas e hierarquia"],
+    ],
+  },
+  "conteudo-detalhe": {
+    nome: "Ver o detalhe de um conteúdo (plano, ficha, receita, roteiro)",
+    itens: [
+      ["O que a pessoa faz AGORA (o treino de hoje, o próximo passo) vem primeiro, antes do conteúdo inteiro", "NN: divulgação progressiva"],
+      ["Cada parte (exercício, passo) se lê de relance: nome grande, os números (séries, repetições, tempo) juntos e alinhados", "M3: listas; escala tipográfica"],
+      ["Dá pra marcar o que já foi feito, com um toque, e o progresso aparece", "NN: visibilidade do status"],
+      ["Termos técnicos têm explicação curta ou exemplo", "NN: correspondência com o mundo real"],
+    ],
+  },
+  "confirmar-presenca": {
+    nome: "Confirmar presença ou registrar uma ação (check-in, vou / não vou)",
+    itens: [
+      ["A pergunta e as respostas cabem numa tela e se respondem com UM toque", "NN: eficiência; HIG: alvos de toque"],
+      ["Depois de responder, a tela diz o que ficou registrado e deixa trocar a resposta", "NN: controle e liberdade"],
+      ["Data, hora e lugar do que se está confirmando aparecem junto da pergunta", "NN: reconhecer em vez de lembrar"],
+      ["Quantos já confirmaram aparece (quando faz sentido pro grupo), sem expor quem não confirmou", "privacidade; prova social"],
+    ],
+  },
   "pagina-inicial": {
     nome: "Página inicial (o que é e por onde começar)",
     itens: [

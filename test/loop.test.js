@@ -435,10 +435,14 @@ test("contribuir: o atrito e o nicho voltam pro loop por um link pronto, sem cha
   const n = new URL(contribuir(["nicho"], raiz).link).searchParams;
   assert.equal(n.get("labels"), "nicho");
   assert.doesNotMatch(semSegredos(fs.readFileSync(path.join(raiz, "loop.config.json"), "utf8")), new RegExp(JSON.parse(fs.readFileSync(path.join(raiz, "loop.config.json"), "utf8")).painel.chave));
-  // texto grande demais pro endereço: corta e diz
+  // muitos atritos pra um endereço só: vários links, cada um cabendo, e NENHUM atrito fica de fora (cortar no meio
+  // perdia os de trás — o ensaio do personal trainer mandou 15 de 23)
   fs.appendFileSync(path.join(raiz, "docs/decisoes/atritos-do-loop.md"), Array.from({ length: 400 }, (_, i) => `- atrito comprido número ${i} ${"x".repeat(40)}`).join("\n"));
   const g = contribuir(["atritos"], raiz);
-  assert.ok(g.cortado && g.link.length <= 7000);
+  assert.ok(g.links.length > 1 && g.links.every((l) => l.length <= 7000) && !g.cortado);
+  const juntos = g.links.map((l) => new URL(l).searchParams.get("body")).join("\n");
+  for (const i of [0, 199, 399]) assert.match(juntos, new RegExp(`atrito comprido número ${i} `));
+  assert.match(new URL(g.links[1]).searchParams.get("title"), /parte 2 de/);
   // o nicho pronto: pet shop já está no loop — o init começa dali, e um nicho sem pasta continua em branco
   const pet = fs.mkdtempSync(path.join(os.tmpdir(), "loop-pet-"));
   const ri = init(["pet shop"], pet);
@@ -489,4 +493,24 @@ test("limite do plano: o percentual usado entra quando o Claude manda (perto do 
   // e o percentual em 0..100 também vale
   const s3 = registrar(s, "passo", { limite: { status: "allowed_warning", resetsAt: volta, utilization: 91 } }, t + 1);
   assert.equal(resumo(s3, {}, t + 1).limite.uso, 0.91);
+});
+
+test("o limite de rodadas da corrida é do código; o portão diz o que mediu; tela sem tarefa na biblioteca vale só o acabamento", () => {
+  const { proxima } = require("../ciclo");
+  const { registrar } = require("../corrida");
+  const { julgar } = require("../portao");
+  const cfg = { app: { telas: [{ nome: "x" }] }, ciclo: { max_rodadas_por_corrida: 3, medir_a_cada: 99, arquiteto_a_cada: 99 } };
+  const backlog = "## Prioridade alta\n- [ ] item";
+  let c = registrar(null, "inicio", {});
+  for (let i = 0; i < 2; i++) c = registrar(c, "rodada", {});
+  assert.equal(proxima({ cfg, rodadas: [], backlog, corrida: c }).acao, "CONTINUAR", "2 de 3: segue");
+  c = registrar(c, "rodada", {});
+  const x = proxima({ cfg, rodadas: [], backlog, corrida: c });
+  assert.equal(x.acao, "PARAR"); assert.match(x.motivo, /limite de rodadas: 3 de 3/);
+  // a corrida que terminou não conta pra próxima
+  assert.equal(proxima({ cfg, rodadas: [], backlog, corrida: registrar(c, "fim", {}) }).acao, "CONTINUAR");
+  const j = julgar({ saude: { testes_servidor: 9, rotas_sem_teste_aparente: 1 } }, { saude: { testes_servidor: 12, rotas_sem_teste_aparente: 1 } });
+  assert.ok(j.passa); assert.ok(j.medido.includes("testes do servidor 9 → 12") && j.medido.includes("rotas sem teste 1"));
+  const { PADROES } = require("../padroes");
+  for (const t of ["ranking", "conteudo-detalhe", "confirmar-presenca"]) assert.ok(PADROES[t]?.itens.length >= 4, t);
 });

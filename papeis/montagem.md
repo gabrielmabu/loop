@@ -23,7 +23,9 @@ a ver, testar e medir ele. Ela pode levar mais de uma rodada; cada uma termina c
    - `verificar`: `[{"comando":"npm test","verde":"^# fail 0$"},{"comando":"npm run e2e","verde":"tudo certo"}]`;
    - `app`: `iniciar` (`comando`, `ambiente` com `PORT:"{porta}"`, `pronto`), `aparelhos` (celular 360×740) e
      `telas` com os `passos` de cada uma (ver o contrato 6 em `loop/PROTOCOLO.md` e o exemplo em `loop/exemplos/`);
-   - `design.telas`: o nome de cada tela → a tarefa dela na biblioteca (`node -e "console.log(Object.keys(require('./loop/padroes').PADROES||{}))"`);
+   - `design.telas`: o nome de cada tela → a tarefa dela na biblioteca (`node -e "console.log(Object.keys(require('./loop/padroes').PADROES||{}))"`).
+     Nenhuma tarefa da biblioteca é a desta tela? Ponha `null` (vale só o acabamento — nunca a tarefa "mais parecida",
+     que faria o juiz cobrar o que não se aplica) e anote o atrito pedindo o tipo novo;
      `design.busca.telas`: o nome → o que buscar na web; `saude`: as pastas e o arquivo de rotas;
    - `projeto.publicado.ver`: os caminhos que o dono abre pra ver (dados de demonstração).
 5. **O backlog**: as tarefas que faltaram viram itens `[ ]` na Prioridade alta, cada um com `Serve: tarefa N` e
