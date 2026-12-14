@@ -68,7 +68,7 @@ function pastaDasRodadas(raiz) { try { return JSON.parse(require("node:fs").read
 
   const PASTA = path.join(process.cwd(), pastaDasRodadas(process.cwd()));
   const ids = fs.readdirSync(PASTA).filter((d) => fs.existsSync(path.join(PASTA, d, "rodada.json"))).sort();
-  const id = process.argv[2] || ids[ids.length - 1];
+  const id = process.argv[2] ? path.basename(path.resolve(process.argv[2])) : ids[ids.length - 1]; // aceita o nome ou o caminho da pasta
   const i = ids.indexOf(id);
   if (i < 0) { console.error(`não achei a rodada ${id}`); process.exit(2); }
   const ler = (d) => JSON.parse(fs.readFileSync(path.join(PASTA, d, "rodada.json"), "utf8"));
