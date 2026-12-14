@@ -4,6 +4,21 @@ Você vai montar e desenvolver um app com um **time de agentes em loop**: um orq
 — cada uma num agente novo — até a meta, medido por regras que vêm de fora e não de quem é medido. Ninguém precisa
 ter visto este loop antes: tudo que importa está nesta pasta. Sem chave, sem cadastro, sem serviço pago.
 
+## 0. Tudo pelo GitHub (dá pra fazer do celular)
+
+O GitHub é a única conta: guarda o código, mostra a evolução (Pages) e é por ele que o agente entrega.
+
+1. **Crie o repositório** (github.com › New, pode ser vazio).
+2. **Abra uma sessão de agente ligada a ele**: o Claude Code na web/app (claude.ai/code), com o GitHub conectado,
+   escolhendo esse repositório. É essa integração que faz os commits e o push. Nenhuma chave vai pro chat.
+3. **Cole este texto** (ou: "leia https://github.com/gabrielmabu/loop/blob/main/PARTIDA.md e siga") e diga o nicho.
+4. **Ligue o Pages uma vez**: no repositório, Settings › Pages › Deploy from a branch › `main`, pasta `/docs`.
+5. Opcional: uma **tarefa agendada** na mesma sessão ("de hora em hora, siga loop/rotina.md, A corrida") pra ele
+   continuar sozinho.
+
+Daí pra frente o dono só acompanha a página do Pages e escreve em `docs/visao.md` (pelo próprio GitHub) quando
+quiser mudar o rumo — o que ele escreve vence.
+
 ## 1. Ligar (uma vez)
 
 Numa pasta vazia (ou no repositório do projeto), com Node 22 e git:
