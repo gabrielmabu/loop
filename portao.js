@@ -49,7 +49,14 @@ function julgar(antes, depois) {
   return { passa: !motivos.length, motivos, medido };
 }
 
-module.exports = { julgar, PIORA_SE_SOBE, PIORA_SE_DESCE };
+// A BASE da comparação: a última rodada antes desta que o portão não mandou voltar. Depois de um VOLTA, o conserto
+// é comparado com a rodada que PASSOU, não com a que voltou — senão uma piora que o conserto não tirou passaria.
+function base(ids, id, ler) {
+  for (let j = ids.indexOf(id) - 1; j >= 0; j--) { const r = ler(ids[j]); if (!r || !/^VOLTA/.test(r.portao || "")) return ids[j]; }
+  return null;
+}
+
+module.exports = { julgar, base, PIORA_SE_SOBE, PIORA_SE_DESCE };
 
 if (require.main === module) {
   // npm run portao [-- <pasta-da-rodada>]  — compara a rodada (a última, se não disser) com a anterior.
@@ -65,9 +72,13 @@ function pastaDasRodadas(raiz) { try { return JSON.parse(require("node:fs").read
   const i = ids.indexOf(id);
   if (i < 0) { console.error(`não achei a rodada ${id}`); process.exit(2); }
   const ler = (d) => JSON.parse(fs.readFileSync(path.join(PASTA, d, "rodada.json"), "utf8"));
-  const r = julgar(i > 0 ? ler(ids[i - 1]) : null, ler(id));
-  if (r.passa) { console.log(`PASSA — ${id}${r.nota ? ` (${r.nota})` : ""}: nada piorou em relação a ${ids[i - 1] || "nada"}${r.medido?.length ? `\nmedido: ${r.medido.join(" · ")}` : ""}`); process.exit(0); }
-  console.log(`VOLTA PRO DEV — ${id} piorou em relação a ${ids[i - 1]}:\n- ${r.motivos.join("\n- ")}`);
+  const b = base(ids, id, ler);
+  const r = julgar(b ? ler(b) : null, ler(id));
+  // guarda o veredito na rodada: a próxima comparação pula as que voltaram
+  const marcar = (v) => { try { const f = path.join(PASTA, id, "rodada.json"); const j = ler(id); j.portao = v; fs.writeFileSync(f, JSON.stringify(j, null, 2) + "\n"); } catch {} };
+  if (r.passa) { marcar("PASSA"); console.log(`PASSA — ${id}${r.nota ? ` (${r.nota})` : ""}: nada piorou em relação a ${b || "nada"}${r.medido?.length ? `\nmedido: ${r.medido.join(" · ")}` : ""}`); process.exit(0); }
+  marcar("VOLTA PRO DEV");
+  console.log(`VOLTA PRO DEV — ${id} piorou em relação a ${b}:\n- ${r.motivos.join("\n- ")}`);
   process.exit(1);
 }
 
