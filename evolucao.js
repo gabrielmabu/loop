@@ -23,6 +23,7 @@ const PASTA = path.join(RAIZ_REPO, pastaDasRodadas(RAIZ_REPO));
 // A página da evolução mostra a MUDANÇA, não a foto de tudo: só as telas que mudaram desde a rodada anterior, e o
 // código que entrou e saiu (+ verde / − vermelho). Arquivos gerados (docs/evolucao, package-lock) ficam de fora.
 const { execFileSync } = require("node:child_process");
+const { mesmaTela } = require("./imagem.js");
 const FORA_DO_DIFF = [":(exclude)docs/evolucao", ":(exclude)package-lock.json"];
 const MAX_LINHAS_DIFF = 1500;
 const git = (...a) => execFileSync("git", a, { cwd: RAIZ_REPO, encoding: "utf8", maxBuffer: 64 << 20 });
@@ -58,20 +59,18 @@ function guardarDiff(destino, d) {
   return { mais: d.mais, menos: d.menos, arquivos: d.arquivos, cortado: d.cortado, tem_patch: !!d.patch.trim() };
 }
 
-// Duas imagens são "a mesma tela" quando quase nenhum pixel mudou além do ruído do JPEG. A comparação roda no
+// Duas imagens são "a mesma tela" quando nenhum bloco mudou de verdade (ver imagem.js). A comparação roda no
 // Chromium que já está aí (canvas), sem biblioteca de imagem nova.
 async function mesmaImagem(pagina, a, b) {
   const url = (f) => "data:image/jpeg;base64," + fs.readFileSync(f).toString("base64");
-  return pagina.evaluate(async ([ua, ub]) => {
+  return pagina.evaluate(async ([ua, ub, fonte]) => {
     const carregar = (u) => new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = u; });
     const [ia, ib] = await Promise.all([carregar(ua), carregar(ub)]);
     if (ia.width !== ib.width || ia.height !== ib.height) return false;
     const dados = (i) => { const c = document.createElement("canvas"); c.width = i.width; c.height = i.height; const x = c.getContext("2d"); x.drawImage(i, 0, 0); return x.getImageData(0, 0, i.width, i.height).data; };
     const da = dados(ia), db = dados(ib);
-    let diferentes = 0;
-    for (let k = 0; k < da.length; k += 4) if (Math.abs(da[k] - db[k]) + Math.abs(da[k + 1] - db[k + 1]) + Math.abs(da[k + 2] - db[k + 2]) > 60) diferentes++;
-    return diferentes / (da.length / 4) < 0.002; // menos de 0,2% dos pixels: ruído
-  }, [url(a), url(b)]);
+    return new Function("return " + fonte)()(da, db, ia.width, ia.height);
+  }, [url(a), url(b), mesmaTela.toString()]);
 }
 
 // Marca cada print da rodada como mudou / igual à rodada anterior. Print igual SAI do disco e a rodada aponta pra

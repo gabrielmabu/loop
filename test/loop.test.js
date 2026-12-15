@@ -691,3 +691,28 @@ test("verificar: vermelho guarda a saída inteira num arquivo e diz onde", () =>
     assert.match(r.final, /a saída inteira ficou em /);
   } finally { fs.rmSync(pasta, { recursive: true, force: true }); }
 });
+
+test("mesma tela: ruído espalhado é igual, uma borda que trocou de cor numa página longa é diferente", () => {
+  const { mesmaTela } = require("../imagem.js");
+  const largura = 720, altura = 4000;
+  const base = () => { const d = new Uint8ClampedArray(largura * altura * 4); d.fill(255); return d; };
+  const pintar = (d, x, y, cor) => { const k = (y * largura + x) * 4; d[k] = d[k + 1] = d[k + 2] = cor; };
+  const a = base();
+  // ruído do JPEG: um pixel diferente em cada 3º bloco, solto
+  const ruido = base();
+  for (let y = 0; y < altura; y += 24) for (let x = 0; x < largura; x += 24) pintar(ruido, x + 3, y + 5, 150);
+  assert.equal(mesmaTela(a, ruido, largura, altura), true);
+  // 4 botões de 120×44 cuja borda de 2px passou de cinza-claro a escuro: bem menos de 0,2% da imagem
+  const claro = base(), escuro = base();
+  for (let b = 0; b < 4; b++) {
+    const x0 = 20 + b * 170, y0 = 300;
+    for (let x = x0; x < x0 + 120; x++) for (const y of [y0, y0 + 1, y0 + 42, y0 + 43]) { pintar(claro, x, y, 220); pintar(escuro, x, y, 80); }
+    for (let y = y0; y < y0 + 44; y++) for (const x of [x0, x0 + 1, x0 + 118, x0 + 119]) { pintar(claro, x, y, 220); pintar(escuro, x, y, 80); }
+  }
+  let diferentes = 0;
+  for (let k = 0; k < claro.length; k += 4) if (claro[k] !== escuro[k]) diferentes++;
+  assert.ok(diferentes / (largura * altura) < 0.002, "a mudança fica abaixo da conta antiga de 0,2%");
+  assert.equal(mesmaTela(claro, escuro, largura, altura), false);
+  assert.equal(mesmaTela(claro, claro, largura, altura), true);
+  assert.equal(mesmaTela(claro, new Uint8ClampedArray(4), largura, altura), false);
+});
