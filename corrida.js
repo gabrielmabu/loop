@@ -81,7 +81,7 @@ function registrar(estado, tipo, campos = {}, agora = Date.now()) {
   return s;
 }
 
-const enxugar = (r) => ({ id: r.id, inicio: r.inicio, fim: r.fim, motivo: r.motivo, rodadas: r.rodadas.length, tokens: r.tokens ?? null });
+const enxugar = (r) => ({ id: r.id, inicio: r.inicio, fim: r.fim, motivo: r.motivo, rodadas: Array.isArray(r.rodadas) ? r.rodadas.length : (r.rodadas ?? null), tokens: r.tokens ?? null });
 
 // Leitura PARADA não é consumo zero: o uso da sessão só é atualizado quando o turno dela termina, e o orquestrador
 // passa a corrida inteira num turno só — duas leituras iguais querem dizer "não andou o número", nunca "não gastou".
