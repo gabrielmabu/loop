@@ -102,6 +102,16 @@ const PADROES = {
       ["Quantos já confirmaram aparece (quando faz sentido pro grupo), sem expor quem não confirmou", "privacidade; prova social"],
     ],
   },
+  "ficha-editavel": {
+    nome: "Editar um registro com itens e total (ordem de serviço, orçamento, pedido, comanda)",
+    itens: [
+      ["O cabeçalho diz de quem é e em que etapa está (cliente, veículo ou mesa, e o status), no topo, sem rolar", "NN: visibilidade do status"],
+      ["Cada item da lista se lê numa linha: descrição, quantidade e valor alinhados à direita; peça e serviço se distinguem", "M3: listas; GOVUK: summary list"],
+      ["O total aparece sempre, perto da lista, e muda na hora quando um item entra ou sai", "NN: visibilidade do status"],
+      ["Tirar um item pede confirmação ou oferece desfazer, e o botão de tirar é menor que o de seguir", "NN: prevenção de erro; M3: hierarquia de botões"],
+      ["A ação que avança a etapa (enviar, aprovar, concluir) é UMA só, destacada, e diz pra qual etapa vai", "M3: botão de ênfase alta; NN: correspondência com o mundo real"],
+    ],
+  },
   "pagina-inicial": {
     nome: "Página inicial (o que é e por onde começar)",
     itens: [

@@ -16,9 +16,17 @@ O GitHub é a única conta: guarda o código, mostra a evolução (Pages) e é p
    selecione o repositório e comece. Numa sessão que já está aberta, basta pedir "conecte o repositório
    <usuário>/<nome>" — com o app instalado, o agente anexa sozinho.
    **O ramo:** o Claude Code na web abre num ramo próprio (`claude/...`). O loop commita a cada rodada e o Pages lê
-   a `main`: na primeira mensagem, **pergunte ao dono UMA vez** se pode trabalhar direto na `main` (o normal num
-   repositório só do loop). Sem a autorização, trabalhe no ramo da sessão e diga ao dono pra apontar o Pages pra ele.
-4. **Cole este texto** (ou: "leia https://github.com/gabrielmabu/loop/blob/main/PARTIDA.md e siga") e diga o nicho.
+   a `main`, mas a sessão só faz push no ramo dela sem autorização EXPLÍCITA do dono. **A frase do dono no chat é a
+   autorização**: se a mensagem dele já diz "pode trabalhar direto na main", trabalhe na `main` desde o início
+   (`git checkout -B main` e `projeto.ramo: "main"`). Se não diz, **pergunte UMA vez, ANTES do primeiro commit** — não
+   no fim da montagem — e espere a resposta. Sem a autorização, trabalhe no ramo da sessão e diga ao dono pra apontar
+   o Pages pra ele.
+4. **Cole este texto**, já com o nicho, a autorização da `main` e o teto de rodadas (o crédito do plano agradece):
+   > leia https://github.com/gabrielmabu/loop/blob/main/PARTIDA.md e siga para criar um app de **<nicho>** neste
+   > repositório. Pode trabalhar direto na main. No máximo 3 rodadas por corrida.
+
+   "No máximo N rodadas" vira `ciclo.max_rodadas_por_corrida: N` (no `init`: `--rodadas N`). Sem teto, a corrida vai até
+   a meta: num ensaio, uma corrida só chegou a 21 rodadas e 5 milhões de tokens.
 5. **Ligue o Pages uma vez**: no repositório, Settings › Pages › Deploy from a branch › `main`, pasta `/docs`.
 6. **A tarefa de hora em hora quem cria é o agente**, sozinho, no passo 1 abaixo — o dono não faz nada.
 
@@ -31,7 +39,7 @@ Numa pasta vazia (ou no repositório do projeto), com Node 22 e git:
 
 ```bash
 git init                                    # se ainda não for um repositório
-npx github:gabrielmabu/loop init "<o nicho, ex.: pet shop>"   # ou: node <pasta do loop>/cli.js init "<nicho>"
+npx github:gabrielmabu/loop init "<o nicho, ex.: pet shop>" --rodadas 3   # o teto que o dono deu (sem ele: até a meta)
 node loop/cli.js doutor                     # o que falta neste computador, com o comando de cada coisa
 ```
 

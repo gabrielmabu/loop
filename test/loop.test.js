@@ -532,7 +532,7 @@ test("o limite de rodadas da corrida é do código; o portão diz o que mediu; t
   const j = julgar({ saude: { testes_servidor: 9, rotas_sem_teste_aparente: 1 } }, { saude: { testes_servidor: 12, rotas_sem_teste_aparente: 1 } });
   assert.ok(j.passa); assert.ok(j.medido.includes("testes do servidor 9 → 12") && j.medido.includes("rotas sem teste 1"));
   const { PADROES } = require("../padroes");
-  for (const t of ["ranking", "conteudo-detalhe", "confirmar-presenca"]) assert.ok(PADROES[t]?.itens.length >= 4, t);
+  for (const t of ["ranking", "conteudo-detalhe", "confirmar-presenca", "ficha-editavel"]) assert.ok(PADROES[t]?.itens.length >= 4, t);
 });
 
 test("sem teto de rodadas por padrão (decisão do dono): a corrida vai até a meta — o teto só existe se alguém puser", () => {
@@ -800,5 +800,27 @@ test("init num nicho com estudo pronto: as frequências vêm, o estado e a prova
       const e = JSON.parse(fs.readFileSync(path.join(proj, "docs", "capacidades.json"), "utf8"));
       assert.deepEqual(e.capacidades.map((c) => [c.id, c.estado, c.prova]), [["a", "falta", undefined], ["b", "bloqueado", undefined]]);
     } finally { fs.rmSync(proj, { recursive: true, force: true }); }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("front: o scan da guia web nas pastas do navegador vira número, e o portão acusa quando os achados sobem; sem rede, segue", () => {
+  const os = require("node:os");
+  const { medirFront, pastasDoFront } = require("../front");
+  const { julgar } = require("../portao");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "front-"));
+  try {
+    fs.mkdirSync(path.join(dir, "public")); fs.writeFileSync(path.join(dir, "public", "index.html"), "<p>oi</p>");
+    fs.mkdirSync(path.join(dir, "lib")); fs.writeFileSync(path.join(dir, "lib", "banco.js"), "");
+    assert.deepEqual(pastasDoFront(dir, { saude: { pastas: ["lib", "public"] } }), ["public"], "o servidor (lib) não entra");
+    let pediu = null;
+    const antes = medirFront(dir, {}, { rodar: (r, p) => { pediu = p; return { totalFindings: 0, scannedFileCount: 1, guides: [] }; } });
+    assert.deepEqual(pediu, ["public"]); assert.equal(antes.achados, 0);
+    const depois = medirFront(dir, {}, { rodar: () => ({ totalFindings: 2, scannedFileCount: 1, guides: [{ id: "dialog", findings: [{}, {}] }] }) });
+    assert.deepEqual(depois.guias, [{ id: "dialog", achados: 2 }]);
+    const j = julgar({ front: antes }, { front: depois });
+    assert.ok(!j.passa && j.motivos.includes("padrões antigos do navegador (guia web): 0 → 2"), j.motivos.join(" | "));
+    const fora = medirFront(dir, {}, { rodar: () => { throw new Error("ENOTFOUND registry.npmjs.org"); } });
+    assert.match(fora.erro, /guia web fora do ar/);
+    assert.ok(julgar({ front: antes }, { front: fora }).passa, "sem rede não é piora");
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

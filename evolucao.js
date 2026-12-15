@@ -139,6 +139,8 @@ const lerConfig = () => { try { return JSON.parse(fs.readFileSync(path.join(RAIZ
 const medirSaude = (raiz) => require(path.join(__dirname, "saude.js")).medirSaude(raiz, lerConfig().saude);
 // as capacidades do ramo (o estudo em produto.capacidades) contra os testes: a régua de produto (capacidades.js)
 const medirProduto = (raiz) => require(path.join(__dirname, "capacidades.js")).medirCapacidades(raiz, lerConfig());
+// o front contra a guia web (front.js): o legacy-scan nas pastas do app que vão pro navegador
+const medirFront = (raiz) => require(path.join(__dirname, "front.js")).medirFront(raiz, lerConfig());
 async function tirarPrints(raiz, destino, design) {
   const { capturar } = require(path.join(__dirname, "captura.js"));
   const { medirDesign } = require(path.join(__dirname, "critico", "design.js"));
@@ -257,6 +259,7 @@ function rodadaGravada(x) {
     const r = JSON.parse(fs.readFileSync(f, "utf8"));
     r.saude = medirSaude(a.raiz ? path.resolve(a.raiz) : RAIZ_REPO);
     r.produto = medirProduto(a.raiz ? path.resolve(a.raiz) : RAIZ_REPO);
+    r.front = medirFront(a.raiz ? path.resolve(a.raiz) : RAIZ_REPO);
     fs.writeFileSync(f, JSON.stringify(r, null, 2) + "\n");
     return refazerIndice();
   }
@@ -318,6 +321,7 @@ function rodadaGravada(x) {
     pra_ver: typeof a["pra-ver"] === "string" ? a["pra-ver"] : null, prints,
     saude: medirSaude(a.raiz ? path.resolve(a.raiz) : RAIZ_REPO),
     produto: medirProduto(a.raiz ? path.resolve(a.raiz) : RAIZ_REPO),
+    front: medirFront(a.raiz ? path.resolve(a.raiz) : RAIZ_REPO),
     design,
   };
   fs.writeFileSync(path.join(destino, "rodada.json"), JSON.stringify(rodada, null, 2) + "\n");

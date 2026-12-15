@@ -1,7 +1,7 @@
 "use strict";
 // O PORTÃO: compara a rodada com a anterior e diz se ela pode fechar ou se VOLTA PRO DEV.
 // Quem decide é a regra, nunca o agente que fez a rodada (senão ele aprovaria o próprio trabalho).
-// Genérico: só olha números do rodada.json (saude, produto, design.total, design.juiz) — não sabe que o app é de salão.
+// Genérico: só olha números do rodada.json (saude, produto, front, design.total, design.juiz) — não sabe que o app é de salão.
 
 // mais é pior; piorou = subiu
 const PIORA_SE_SOBE = {
@@ -12,6 +12,8 @@ const PIORA_SE_SOBE = {
   "design.total.telas_com_rolagem_lateral": "telas com rolagem lateral",
   "saude.rotas_sem_teste_aparente": "rotas sem teste",
   "saude.arquivos_acima_600.length": "arquivos acima de 600 linhas",
+  // a guia web (front.js): padrão antigo do navegador que a guia já tem substituto
+  "front.achados": "padrões antigos do navegador (guia web)",
 };
 // menos é pior; piorou = desceu
 const PIORA_SE_DESCE = {

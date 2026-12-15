@@ -42,7 +42,7 @@ function repositorioDoGit(raiz) {
   } catch { return null; }
 }
 
-function config({ nicho, nome, quemUsa, repositorio, ramo }) {
+function config({ nicho, nome, quemUsa, repositorio, ramo, rodadas }) {
   return {
     produto: { nome: nome || null, nicho, quem_usa: quemUsa || null, decidido_pelo_dono: {} },
     projeto: {
@@ -52,7 +52,7 @@ function config({ nicho, nome, quemUsa, repositorio, ramo }) {
       documentos: { instrucoes: "CLAUDE.md", visao: "docs/visao.md", regua: "docs/regua.md", diario: "docs/diario.md", backlog: "docs/backlog.md", decisoes: "docs/decisoes", placar: "docs/decisoes/placar.md", evolucao: "docs/evolucao" },
       personas_de_teste: [],
     },
-    ciclo: { max_rodadas_por_corrida: null, _max_rodadas_por_corrida: "sem teto: a corrida vai até a meta. Quer frear o crédito? Ponha um número (ex.: 3).", medir_a_cada: 3, arquiteto_a_cada: 6, apoio: ["teste", "produto"], travado_depois_de: 3, fila: ["Prioridade alta", "Prioridade média", "Prioridade baixa"], parar_quando: { juiz_nao_atende_max: 4, fila_vazia: true } },
+    ciclo: { max_rodadas_por_corrida: rodadas || null, _max_rodadas_por_corrida: "sem teto: a corrida vai até a meta. Quer frear o crédito? Ponha um número (ex.: 3).", medir_a_cada: 3, arquiteto_a_cada: 6, apoio: ["teste", "produto"], travado_depois_de: 3, fila: ["Prioridade alta", "Prioridade média", "Prioridade baixa"], parar_quando: { juiz_nao_atende_max: 4, fila_vazia: true } },
     painel: { rota: "/corrida", chave: crypto.randomBytes(18).toString("base64url"), _chave: "não guarda dinheiro nem dado de ninguém: só impede que um estranho escreva no painel. LOOP_PAINEL_CHAVE no servidor ganha desta." },
     escala: { fuso_horas: -3, entrega: "dev", apoio: { par: "teste", impar: "produto" }, no_lugar_do_apoio: {} },
     // a MONTAGEM preenche: os comandos que dizem "verde" e como o loop vê o app
@@ -155,7 +155,7 @@ function init(args, raiz = process.cwd()) {
   const feito = ["loop/ (o motor)"];
   if (atualizar) return { feito, pulado: [] };
   if (!nicho) throw new Error('diga o nicho: loop init "pet shop" (e, se quiser, --nome "Nome" --quem-usa "quem usa")');
-  const dados = { nicho, nome: pegar("--nome"), quemUsa: pegar("--quem-usa"), repositorio: repositorioDoGit(raiz), ramo: ramoDoGit(raiz) };
+  const dados = { nicho, nome: pegar("--nome"), quemUsa: pegar("--quem-usa"), rodadas: Number(pegar("--rodadas")) || null, repositorio: repositorioDoGit(raiz), ramo: ramoDoGit(raiz) };
   const escrever = (rel, conteudo) => {
     const f = path.join(raiz, rel);
     if (fs.existsSync(f) && !forcar) return false;
@@ -223,7 +223,7 @@ if (require.main === module) {
     console.log(`feito: ${r.feito.join(", ")}`);
     if (r.pulado.length) console.log(`já existia (não mexi; --forcar sobrescreve): ${r.pulado.join(", ")}`);
     const ramo = ramoDoGit(process.cwd());
-    if (ramo && ramo !== "main") console.log(`\natenção: o ramo é "${ramo}" (projeto.ramo). O Pages lê a main — pergunte ao dono UMA vez se pode trabalhar direto na main.`);
+    if (ramo && ramo !== "main") console.log(`\natenção: o ramo é "${ramo}" (projeto.ramo). O Pages lê a main — se o dono ainda não disse "pode trabalhar direto na main" no chat, pergunte UMA vez, ANTES do primeiro commit.`);
     console.log("\npróximos passos: crie a tarefa agendada de hora em hora (o texto está em loop/PARTIDA.md, seção 1) · node loop/cli.js doutor · leia loop/PARTIDA.md");
   } catch (e) { console.error(e.message); process.exit(2); }
 }

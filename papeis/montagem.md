@@ -55,4 +55,6 @@ a ver, testar e medir ele. Ela pode levar mais de uma rodada; cada uma termina c
    (o texto de uma conferência dos testes); as essenciais que faltam, na ordem do `loop capacidades`, vão pra
    Prioridade média com `(produto)`. Nada que precise de serviço pago, chave ou cadastro — isso vira `[!]`.
 6. **Feche como toda rodada** (Passo 3 da `loop/rotina.md`): `loop verificar` verde, `loop registrar --papel Montagem …`
-   (os prints são a prova de que o loop enxerga o app), diário, commit.
+   (os prints são a prova de que o loop enxerga o app; o `registrar` também roda o scan da guia web nas pastas do
+   navegador e guarda em `front`), diário com uma linha `Guia web: <id>, <id>` por guia consultado (sem rede: "Guia
+   web: fora do ar" e o atrito), commit.
