@@ -654,3 +654,21 @@ test("corrida: começar a terceira corrida não cai sobre as anteriores já resu
   assert.equal(s.anteriores[s.anteriores.length - 1].rodadas, 1);
   assert.ok(s.anteriores.every((r) => typeof r.rodadas === "number"));
 });
+
+test("captura: { sem_rede: true } tira a internet do aparelho, pra o aviso de sem conexão sair no print", async () => {
+  const dir = appDeMentira();
+  const destino = fs.mkdtempSync(path.join(os.tmpdir(), "prints-"));
+  const { capturar } = require("../captura");
+  const app = {
+    iniciar: { comando: "node app.js", ambiente: { PORT: "{porta}" }, pronto: "/" },
+    aparelhos: { celular: { viewport: { width: 360, height: 640 } } },
+    telas: [
+      { arquivo: "sem-rede.jpg", nome: "Sem rede", aparelho: "celular", passos: [{ ir: "/" }, { esperar: "h1" }, { sem_rede: true }, { esperar_que: "navigator.onLine === false" }] },
+      { arquivo: "volta.jpg", nome: "Volta", aparelho: "celular", passos: [{ ir: "/" }, { sem_rede: true }, { com_rede: true }, { esperar_que: "navigator.onLine === true" }] },
+    ],
+  };
+  try {
+    const feitos = await capturar({ app, raiz: dir, destino });
+    assert.deepStrictEqual(feitos.map((f) => f.arquivo), ["sem-rede.jpg", "volta.jpg"]);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(destino, { recursive: true, force: true }); }
+});
