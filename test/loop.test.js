@@ -641,3 +641,16 @@ test("portão aceita o caminho da pasta da rodada, não só o nome", () => {
   const saida = execFileSync(process.execPath, [path.join(__dirname, "..", "portao.js"), "docs/evolucao/2026-01-01-1100-dev"], { cwd: raiz, encoding: "utf8" });
   assert.match(saida, /^PASSA — 2026-01-01-1100-dev/);
 });
+
+test("corrida: começar a terceira corrida não cai sobre as anteriores já resumidas", () => {
+  const C = require("../corrida");
+  const t0 = Date.parse("2026-01-01T10:00:00Z"), h = 3600e3;
+  let s = C.registrar(null, "inicio", {}, t0);
+  s = C.registrar(s, "rodada", { entrega: "dev", apoio: "teste", item: "a" }, t0 + 1000);
+  s = C.registrar(s, "inicio", {}, t0 + h);
+  s = C.registrar(s, "rodada", { entrega: "dev", apoio: "teste", item: "b" }, t0 + 2 * h);
+  s = C.registrar(s, "inicio", {}, t0 + 3 * h);
+  s = C.registrar(s, "inicio", {}, t0 + 4 * h);
+  assert.equal(s.anteriores[s.anteriores.length - 1].rodadas, 1);
+  assert.ok(s.anteriores.every((r) => typeof r.rodadas === "number"));
+});
