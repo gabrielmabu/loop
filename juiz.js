@@ -22,12 +22,25 @@ const os = require("node:os");
 const RAIZ = process.cwd();
 const PASTA = path.join(RAIZ, pastaDasRodadas(RAIZ));
 
+// O que a imagem enquadra: a página inteira (config.app.telas → pagina_inteira) ou só o que cabe sem rolar. Sem isso o
+// juiz lia o print cortado como a página toda e juntava com o que viu em outra imagem (um botão que, rolando, já mudou).
+function enquadramentos(raiz) {
+  try {
+    const telas = JSON.parse(fs.readFileSync(path.join(raiz, "loop.config.json"), "utf8")).app?.telas || [];
+    return new Map(telas.filter((t) => t.arquivo).map((t) => [t.arquivo, !!t.pagina_inteira]));
+  } catch { return new Map(); }
+}
+function enquadra(inteira) {
+  return inteira ? "a página inteira, de cima a baixo" : "só o que cabe na tela sem rolar: o resto da página não aparece nesta imagem";
+}
+
 function preparar(id, soEstes) {
   const rodada = JSON.parse(fs.readFileSync(path.join(PASTA, id, "rodada.json"), "utf8"));
   const padroes = rodada.design?.padroes || {};
   if (!Object.keys(padroes).length) throw new Error("esta rodada não tem design.padroes (rode o npm run evolucao com loop.config.json → design.telas)");
   const pacote = fs.mkdtempSync(path.join(os.tmpdir(), "juiz-cego-"));
   const telas = [];
+  const inteiras = enquadramentos(RAIZ);
   let n = 0;
   for (const [tela, pd] of Object.entries(padroes)) {
     // a tela parada e os MOMENTOS depois do toque (o que acontece ao tocar, com a janela de confirmação anotada)
@@ -37,7 +50,8 @@ function preparar(id, soEstes) {
       n++;
       const arquivo = `tela-${n}${path.extname(p.arquivo)}`;
       fs.copyFileSync(path.join(PASTA, p.caminho || `${id}/${p.arquivo}`), path.join(pacote, arquivo)); // a tela igual à da rodada anterior mora lá
-      return p.momento ? { arquivo, momento: p.tela.replace(/^.*?—\s*/, ""), nota: p.nota } : { arquivo, momento: "a tela parada" };
+      const visto = enquadra(inteiras.get(p.arquivo));
+      return p.momento ? { arquivo, momento: p.tela.replace(/^.*?—\s*/, ""), nota: p.nota, enquadra: visto } : { arquivo, momento: "a tela parada", enquadra: visto };
     });
     const itens = pd.itens.map(([texto], i) => ({ item: i, texto })).filter((x) => !soEstes || soEstes.has(`${tela}#${x.item}`));
     if (!itens.length) { n -= imagens.length; imagens.forEach((im) => fs.rmSync(path.join(pacote, im.arquivo))); continue; }
@@ -62,7 +76,9 @@ As imagens referencia-N (quando houver, listadas em "referencias") são apps de 
 use-as pra responder os itens que falam em "referência". Sem referência no pacote, esses itens são "nao_se_ve".
 Cada tela tem uma ou mais imagens: "a tela parada" e, quando houver, MOMENTOS depois de um toque (o que aparece
 ao tocar). Uma janela do navegador (confirmação ou aviso) não sai na imagem: quando ela apareceu, a "nota" da imagem diz
-o texto dela — trate a nota como parte do que se vê. Para cada tela de itens.json, abra TODAS as imagens dela e responda CADA item: atende (true), não atende (false), ou
+o texto dela — trate a nota como parte do que se vê. O campo "enquadra" de cada imagem diz se ela mostra a página
+inteira ou só o que cabe sem rolar: numa imagem cortada, o que fica abaixo dela pode ter mudado com o toque — não
+complete o que ela não mostra com o que viu em outra imagem. Para cada tela de itens.json, abra TODAS as imagens dela e responda CADA item: atende (true), não atende (false), ou
 "nao_se_ve" quando o item depende de algo que uma imagem parada não mostra (a tela mudando, o que vem depois de um
 toque). Sempre com a prova — o que se vê na imagem que decide (ex.: "o botão Chamar tem a mesma cor e tamanho do
 Começar"). Se a imagem mostra o bastante pra decidir e você está em dúvida, é false, e diga por quê. Escreva o resultado em ${path.join(pacote, "respostas.json")} no formato:

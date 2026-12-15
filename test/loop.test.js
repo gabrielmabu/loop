@@ -716,3 +716,24 @@ test("mesma tela: ruído espalhado é igual, uma borda que trocou de cor numa p�
   assert.equal(mesmaTela(claro, claro, largura, altura), true);
   assert.equal(mesmaTela(claro, new Uint8ClampedArray(4), largura, altura), false);
 });
+
+test("juiz: o pacote diz se cada imagem mostra a página inteira ou só o que cabe sem rolar", () => {
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "loop-juiz-"));
+  const id = "2026-01-01-0000-dev";
+  fs.mkdirSync(path.join(raiz, "docs/evolucao", id), { recursive: true });
+  fs.writeFileSync(path.join(raiz, "loop.config.json"), JSON.stringify({ app: { telas: [
+    { arquivo: "1-plano.jpg", nome: "Plano" }, { arquivo: "1a-plano-corrigir.jpg", nome: "Plano — corrigir", pagina_inteira: true },
+  ] } }));
+  for (const f of ["1-plano.jpg", "1a-plano-corrigir.jpg"]) fs.writeFileSync(path.join(raiz, "docs/evolucao", id, f), "x");
+  fs.writeFileSync(path.join(raiz, "docs/evolucao", id, "rodada.json"), JSON.stringify({
+    prints: [{ arquivo: "1-plano.jpg", tela: "Plano" }, { arquivo: "1a-plano-corrigir.jpg", tela: "Plano — corrigir", tela_base: "Plano", momento: true }],
+    design: { padroes: { Plano: { nome: "montar", itens: [["um botão principal só"]] } } },
+  }));
+  const saida = require("node:child_process").execFileSync(process.execPath, [path.join(__dirname, "..", "juiz.js"), "--preparar", id], { cwd: raiz, encoding: "utf8" });
+  const pacote = saida.match(/\/[^\s]*juiz-cego-[A-Za-z0-9]+/)[0];
+  const { telas } = JSON.parse(fs.readFileSync(path.join(pacote, "itens.json"), "utf8"));
+  const [parada, momento] = telas[0].imagens;
+  assert.match(parada.enquadra, /só o que cabe na tela sem rolar/);
+  assert.match(momento.enquadra, /página inteira/);
+  assert.match(fs.readFileSync(path.join(pacote, "PEDIDO.txt"), "utf8"), /"enquadra"/);
+});
