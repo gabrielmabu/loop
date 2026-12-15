@@ -12,7 +12,7 @@
 //
 // Passos (um por objeto): { ir: "/url" } · { esperar: "seletor" } · { esperar_que: "expressão JS" } ·
 // { tocar: "seletor" } · { tocar_botao: "texto do botão" } · { preencher: [seletor, texto] } · { rolar_ate: "seletor" } ·
-// { escolher: [seletor, índice] } · { pausa: ms } · { tentar_cada: {variavel, valores}, passos, ate } ·
+// { escolher: [seletor, índice] } · { pausa: ms } · { sem_rede: true } / { com_rede: true } (o aparelho perde/recupera a internet) · { tentar_cada: {variavel, valores}, passos, ate } ·
 // datas: {dia}, {dia+1}… (no fuso app.fuso_horas) ·
 // { api: { metodo, url, cabecalhos, corpo }, guardar?: { variavel, lista, onde: {campo: "contém"}, pegar, tambem?: {variavel: campo} } }
 const { spawn } = require("node:child_process");
@@ -63,6 +63,9 @@ async function passo(p, s, vars, base) {
   if (s.preencher) return p.fill(t(s.preencher[0]), t(s.preencher[1]));
   if (s.escolher) return p.selectOption(t(s.escolher[0]), { index: s.escolher[1] });
   if (s.pausa) return p.waitForTimeout(s.pausa);
+  // { sem_rede: true } / { com_rede: true } — o estado que só existe sem internet (o aviso "Sem conexão") também sai no print
+  if (s.sem_rede) return p.context().setOffline(true);
+  if (s.com_rede) return p.context().setOffline(false);
   // { tentar_cada: { variavel, valores: [...] }, passos: [...], ate: "seletor" } — repete os passos com cada valor
   // até o seletor aparecer (ex.: o primeiro dia que tem horário livre)
   if (s.tentar_cada) {
