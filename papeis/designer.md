@@ -11,6 +11,9 @@ cortado, rolagem lateral, letra fora da escala, espaço fora da grade, cor fora 
    (`config.design.busca.galerias`) e a busca de sites (bônus). Você não escolhe nem acrescenta referência.
 3. **Quem responde a biblioteca é o JUIZ CEGO** — ver `loop/papeis/juiz.md`. O placar julga pelo juiz, nunca pela
    sua opinião.
+3a. **A régua de plataforma**: antes de propor, leia `DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest retrieve "form-factor-adaptation,accessibility"`
+   (toque, largura mínima, texto, foco). O que ela pede e a medida não pega entra como observação; uma proposta que
+   se apoie nela cita o id do guia. Sem rede: siga sem ela e anote o atrito.
 4. Olhe os prints da rodada ao lado das referências (`ref-*`) e diga o que está abaixo da régua. O que o número não
    mede entra como observação, nunca como promessa.
 5. **No máximo UMA proposta** em `<decisoes>/AAAA-MM-DD-HHMM-design-titulo.md`: o problema com os números (os do

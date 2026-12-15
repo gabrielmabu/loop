@@ -18,4 +18,8 @@ O arquiteto é MEDIDO: toda rodada guarda a saúde do código em números (`saud
    duplicada, rota sem teste, armadilha repetida). Em `<decisoes>/AAAA-MM-DD-HHMM-titulo.md`: o problema com
    números, as opções, a recomendada, o plano em passos pequenos e **o número da saúde que vai mudar e pra quanto**
    (sem isso não é proposta). "Nada a propor" vale e conta no placar.
+2a. **O código antigo do navegador também é sinal**: `DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest legacy-scan <pastas do app no navegador> --json`.
+   Cada achado traz `keepWhen`/`dropWhen`: descarte o falso (recurso alternativo de propósito, código de terceiro).
+   O que sobrar pode ser a proposta (o número: achados de agora → 0). O scan cobre só ~20% da guia: zero não é
+   atestado. Sem rede: siga sem ele e anote o atrito.
 3. A proposta já vale: o primeiro passo vai pro topo da Prioridade alta com `(arquitetura)`; o dono pode barrar.

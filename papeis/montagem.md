@@ -13,7 +13,9 @@ a ver, testar e medir ele. Ela pode levar mais de uma rodada; cada uma termina c
 2. **A pilha mais simples que roda em qualquer lugar sem conta nenhuma**: Node 22 + Express + `node:sqlite`
    (embutido no Node), HTML/CSS/JS sem build. Um `npm start` sobe tudo; o banco aceita `DB_PATH=:memory:`; uma
    variável (ex.: `DEMO=1`) semeia dados de demonstração — é por eles que o dono e os prints veem o app cheio.
-3. **O app**: só as telas das tarefas 1 e 2 da visão (ou do que o dono pediu no chat, ou da decisão), completas, no celular de 327px. Monte o
+3. **O app**: só as telas das tarefas 1 e 2 da visão (ou do que o dono pediu no chat, ou da decisão), completas, no celular de 327px.
+   Antes de escrever cada tela, consulte a guia web pelo padrão dela (`DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest search "<padrão em inglês>"`, depois
+   `retrieve`), como o papel `dev` manda. Monte o
    servidor com o painel do loop numa linha, ANTES do `express.json`:
    `require("./loop/painel").montar(app, { raiz: __dirname })` — isso já dá `/evolucao` (com a corrida ao vivo no
    alto) e `/corrida`.
