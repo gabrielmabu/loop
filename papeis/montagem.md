@@ -4,8 +4,13 @@ O `loop proxima` pede este papel enquanto `config.app.telas` estiver vazio: o pr
 não tem o que ver. A montagem entrega **o menor app de verdade** que o dono consiga abrir e usar, e ensina o loop
 a ver, testar e medir ele. Ela pode levar mais de uma rodada; cada uma termina com algo que roda.
 
+0. **O estudo do ramo vem antes das telas** (é ele que diz o que o ramo espera, além do que o dono pediu): sem
+   `docs/capacidades.json`, monte o primeiro como manda o passo 1 de `loop/papeis/produto.md` (8 a 10 apps, as
+   reclamações, a frequência de cada capacidade, as fontes; tudo `falta` por enquanto). O `init` trouxe um de
+   `loop/nichos/`? Confira com uma busca e siga. `node loop/cli.js capacidades --tabela` dá a ordem.
 1. **Leia** `loop.config.json` (`produto`) e `docs/visao.md`. Visão ainda só com as perguntas? Decida com critério
-   de mercado (2 ou 3 buscas sobre o que os apps do nicho fazem) e registre em `docs/decisoes/AAAA-MM-DD-montagem.md`:
+   de mercado — o estudo do passo 0: as tarefas saem das capacidades essenciais que mais se repetem, mais o que
+   diferencia — e registre em `docs/decisoes/AAAA-MM-DD-montagem.md`:
    pra quem é, as 3 a 5 tarefas, o que fica de fora. Nome do produto sem dono? Decida também ("Decisão em aberto").
    Nunca escreva na `docs/visao.md` — ela é do dono. **Tem `docs/decisoes/*-nicho-*.md`?** É o ponto de partida que
    alguém já rodando o loop neste nicho deixou: parta dele (uma busca pra conferir, não três pra refazer) e escreva
@@ -46,6 +51,8 @@ a ver, testar e medir ele. Ela pode levar mais de uma rodada; cada uma termina c
    agora" passa a abrir as telas de `https://<usuário>.github.io/<repositório>/app/`. O que muda dado volta ao começo
    quando a página recarrega — é demonstração.
 5. **O backlog**: as tarefas que faltaram viram itens `[ ]` na Prioridade alta, cada um com `Serve: tarefa N` e
-   `Pronto quando:` (o teste que prova). Nada que precise de serviço pago, chave ou cadastro — isso vira `[!]`.
+   `Pronto quando:` (o teste que prova). O que o app já entregou ganha `estado` e `prova` no `docs/capacidades.json`
+   (o texto de uma conferência dos testes); as essenciais que faltam, na ordem do `loop capacidades`, vão pra
+   Prioridade média com `(produto)`. Nada que precise de serviço pago, chave ou cadastro — isso vira `[!]`.
 6. **Feche como toda rodada** (Passo 3 da `loop/rotina.md`): `loop verificar` verde, `loop registrar --papel Montagem …`
    (os prints são a prova de que o loop enxerga o app), diário, commit.

@@ -772,3 +772,33 @@ test("capacidades do ramo: o nível vem da frequência, 'tem' só conta com prov
     assert.equal(medirCapacidades(path.join(dir, "nada"), {}), null, "sem estudo: null, sem erro");
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("sem o estudo do ramo, o apoio da rodada é o produto (depois do vigia); com ele, a escala segue", () => {
+  const { proxima } = require("../ciclo");
+  const cfg = { app: { telas: [{ nome: "x" }] }, ciclo: { medir_a_cada: 99, arquiteto_a_cada: 99, apoio: ["teste"] } };
+  const backlog = "## Prioridade alta\n- [ ] item";
+  const sem = proxima({ cfg, rodadas: [], backlog, temEstudo: false });
+  assert.equal(sem.apoio, "produto"); assert.match(sem.motivo, /estudo do ramo/);
+  assert.equal(proxima({ cfg, rodadas: [], backlog }).apoio, "teste", "com estudo (o padrão), nada muda");
+  // na montagem (sem telas) o papel é a montagem, que monta o estudo no passo 0
+  assert.equal(proxima({ cfg: {}, rodadas: [], backlog, temEstudo: false }).entrega, "montagem");
+});
+
+test("init num nicho com estudo pronto: as frequências vêm, o estado e a prova começam do zero", () => {
+  const os = require("node:os");
+  const { nichoPronto } = require("../init");
+  const { execFileSync } = require("node:child_process");
+  const dir = path.join(__dirname, "..", "nichos", "teste-estudo");
+  fs.mkdirSync(dir, { recursive: true });
+  try {
+    fs.writeFileSync(path.join(dir, "capacidades.json"), JSON.stringify({ apps: 10, capacidades: [{ id: "a", apps_com: 9, estado: "tem", prova: "x" }, { id: "b", apps_com: 8, estado: "bloqueado", motivo: "pago" }] }));
+    const p = nichoPronto("teste estudo");
+    assert.equal(p.capacidades.capacidades.length, 2);
+    const proj = fs.mkdtempSync(path.join(os.tmpdir(), "proj-"));
+    try {
+      execFileSync(process.execPath, [path.join(__dirname, "..", "cli.js"), "init", "teste estudo"], { cwd: proj, stdio: "pipe" });
+      const e = JSON.parse(fs.readFileSync(path.join(proj, "docs", "capacidades.json"), "utf8"));
+      assert.deepEqual(e.capacidades.map((c) => [c.id, c.estado, c.prova]), [["a", "falta", undefined], ["b", "bloqueado", undefined]]);
+    } finally { fs.rmSync(proj, { recursive: true, force: true }); }
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

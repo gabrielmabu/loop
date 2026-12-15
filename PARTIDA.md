@@ -60,6 +60,13 @@ diário, placar). O `doutor` diz o que instalar (Playwright e Chromium pros prin
 montagem decide com critério de mercado e registra em `docs/decisoes/` — o loop é feito pra andar sozinho, e o que o
 dono escrever depois vence.
 
+**Duas réguas de fora guiam o app desde a montagem**, sem chave nem cadastro:
+- **Produto — o estudo do ramo** (`docs/capacidades.json`): o que 8 a 10 apps do nicho oferecem, em quantos, e o que
+  quem usa reclama. Cada capacidade que o app diz ter precisa de prova nos testes; `node loop/cli.js capacidades
+  --tabela` dá a cobertura e a ordem do que falta, e o portão acusa quando ela cai.
+- **Front — a guia web** (Modern Web Guidance, de Chrome, Edge, Firefox e MDN): antes de mexer em HTML, CSS ou JS do
+  navegador, o agente consulta `npx -y modern-web-guidance@latest search "<padrão>"` (com `DISABLE_TELEMETRY=1`).
+
 ## 3. A corrida
 
 Leia `loop/rotina.md` inteira e siga "A corrida" à risca:

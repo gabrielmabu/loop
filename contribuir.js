@@ -59,6 +59,9 @@ function montarNicho(raiz, cfg) {
   // e a proposta de design é medida NAQUELE app (aponta pro css e pra decisão dele): fica de fora
   backlog = backlog.split("\n").filter((l) => !/^\s*-\s*\[.\]\s*(\([^)]*\)\s*)?\(design\)/i.test(l))
     .map((l) => l.replace(/^(\s*-\s*)\[[x~]\]\s*(\([^)]*\)\s*)?/i, "$1[ ] ")).join("\n");
+  // o estudo do ramo: as frequências e as fontes valem pro nicho; o estado e a prova são DESTE app, ficam de fora
+  let estudo = null; try { const e = JSON.parse(fs.readFileSync(path.join(raiz, (cfg.produto || {}).capacidades || "docs/capacidades.json"), "utf8"));
+    estudo = { ...e, capacidades: (e.capacidades || []).map(({ prova, estado, ...c }) => ({ ...c, ...(estado === "bloqueado" || estado === "fora" ? { estado } : {}) })) }; } catch {}
   const ajustes = { produto: { quem_usa: cfg.produto?.quem_usa || null }, design: { busca: { telas: cfg.design?.busca?.telas || {} }, telas: cfg.design?.telas || {} } };
   const s = slug(nicho);
   return {
@@ -66,7 +69,8 @@ function montarNicho(raiz, cfg) {
     corpo: semSegredos([`Ponto de partida pro nicho **${nicho}** (vira \`nichos/${s}/\`): quem ligar o loop nele começa daqui.`, "",
       "### decisao.md", "", "````markdown", montagem.trim() || "(sem decisão de montagem)", "````", "",
       "### backlog.md", "", "````markdown", backlog.trim() || "(sem backlog)", "````", "",
-      "### nicho.json", "", "````json", JSON.stringify(ajustes, null, 2), "````", "", "_Mandado por `loop contribuir nicho`._"].join("\n")),
+      "### nicho.json", "", "````json", JSON.stringify(ajustes, null, 2), "````", "",
+      ...(estudo ? ["### capacidades.json", "", "````json", JSON.stringify(estudo, null, 2), "````", ""] : []), "_Mandado por `loop contribuir nicho`._"].join("\n")),
   };
 }
 

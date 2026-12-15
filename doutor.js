@@ -26,6 +26,7 @@ function conferir(raiz = process.cwd()) {
     ok("o nicho do produto", cfg.produto && cfg.produto.nicho, "escreva produto.nicho no loop.config.json");
     const temApp = cfg.app && Array.isArray(cfg.app.telas) && cfg.app.telas.length;
     ok("como o loop vê o app (config.app)", temApp, "ainda não tem app: a primeira rodada é a de MONTAGEM (loop/papeis/montagem.md)", true);
+    ok("o estudo do ramo (produto.capacidades)", fs.existsSync(path.join(raiz, (cfg.produto || {}).capacidades || "docs/capacidades.json")), "a MONTAGEM monta (loop/papeis/produto.md, passo 1); depois: node loop/cli.js capacidades --tabela", true);
     ok("os comandos verdes (config.verificar)", Array.isArray(cfg.verificar) && cfg.verificar.length, "a MONTAGEM escreve (npm test, e2e)", true);
     ok("o app no Pages (projeto.publicado.demo.comando)", cfg.projeto && cfg.projeto.publicado && cfg.projeto.publicado.demo && cfg.projeto.publicado.demo.comando, "sem ele o dono só vê prints: a montagem (ou uma rodada de dev) escreve a demonstração que roda no navegador", true);
     ok("endereço publicado (opcional)", cfg.projeto && cfg.projeto.publicado && cfg.projeto.publicado.endereco, "sem ele o painel ao vivo e a evolução ficam no computador (npm start) — tudo funciona igual", true);

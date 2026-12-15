@@ -55,7 +55,8 @@ if (require.main === module) {
       const fEstado = path.join(process.cwd(), docs.evolucao || "docs/evolucao", "ciclo.json");
       const estado = fs.existsSync(fEstado) ? JSON.parse(fs.readFileSync(fEstado, "utf8")) : {};
       let corrida = null; try { corrida = JSON.parse(fs.readFileSync(path.join(process.cwd(), docs.evolucao || "docs/evolucao", "corrida.json"), "utf8")); } catch {}
-      const r = proxima({ cfg, rodadas: lerRodadas(path.join(process.cwd(), docs.evolucao || "docs/evolucao")), backlog: fs.existsSync(docs.backlog || "docs/backlog.md") ? fs.readFileSync(docs.backlog || "docs/backlog.md", "utf8") : "", estado, corrida });
+      const r = proxima({ cfg, rodadas: lerRodadas(path.join(process.cwd(), docs.evolucao || "docs/evolucao")), backlog: fs.existsSync(docs.backlog || "docs/backlog.md") ? fs.readFileSync(docs.backlog || "docs/backlog.md", "utf8") : "", estado, corrida,
+        temEstudo: fs.existsSync(path.join(process.cwd(), (cfg.produto || {}).capacidades || "docs/capacidades.json")) });
       if (!resto.includes("--so-olhar")) fs.writeFileSync(fEstado, JSON.stringify(r.estado, null, 2) + "\n");
       if (r.acao === "PARAR") { console.log(`PARAR — ${r.motivo}`); process.exit(0); }
       console.log(`CONTINUAR — entrega: ${r.entrega} · apoio: ${r.apoio} (${r.motivo})${r.proximo_item ? `\no próximo item (${(r.secao || "").toLowerCase()}): ${r.proximo_item}` : ""}`);

@@ -37,7 +37,7 @@ const ehPapel = (r, nome) => new RegExp(`(^|\\+)\\s*${nome}`, "i").test(String(r
 const desdeUltimo = (rodadas, nome) => { const i = rodadas.map((r) => ehPapel(r, nome)).lastIndexOf(true); return i < 0 ? rodadas.length : rodadas.length - 1 - i; }; // nunca rodou: conta desde o começo, nunca "Infinity"
 
 // estado: { topo, vezes } — quantas decisões seguidas o MESMO item ficou no topo (é assim que se vê a corrida travada)
-function proxima({ cfg, rodadas, backlog, estado = {}, corrida = null }) {
+function proxima({ cfg, rodadas, backlog, estado = {}, corrida = null, temEstudo = true }) {
   // sem teto de rodadas por padrão (decisão do dono): a corrida vai até a meta; quem quer frear o crédito põe o número
   const c = { max_rodadas_por_corrida: null, medir_a_cada: 3, arquiteto_a_cada: 6, apoio: ["teste", "produto"], travado_depois_de: 3, parar_quando: {}, ...(cfg.ciclo || {}) };
   const pq = c.parar_quando || {};
@@ -80,6 +80,9 @@ function proxima({ cfg, rodadas, backlog, estado = {}, corrida = null }) {
     return { acao: "CONTINUAR", entrega: "dev", apoio: "arquiteto", proximo_item: topo, secao: t.secao, estado: novoEstado, vigia: v,
       motivo: `vigia: ${v.alertas.map((a) => a.texto).join("; ")} — mude a abordagem antes de seguir` };
   }
+  // sem o estudo do ramo (capacidades.js) o produto não tem régua e a fila só anda pelo pedido inicial: ele monta primeiro
+  if (!temEstudo) return { acao: "CONTINUAR", entrega: "dev", apoio: "produto", proximo_item: topo, secao: t.secao, estado: novoEstado, vigia: v.ok ? null : { ...v, persiste: true },
+    motivo: "sem o estudo do ramo (produto.capacidades): o produto monta o primeiro" };
   let apoio;
   if (desdeUltimo(rodadas, "arquiteto") >= c.arquiteto_a_cada) apoio = "arquiteto";
   else if (desdeUltimo(rodadas, "designer") >= c.medir_a_cada) apoio = "designer";

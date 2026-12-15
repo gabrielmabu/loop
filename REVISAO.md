@@ -12,7 +12,7 @@ O texto que a tarefa agendada do repositório `gabrielmabu/loop` segue. Ela só 
    conserte com um teste que falhava antes (confira ao contrário), `npm test` verde, PR com `Closes #N`. Não
    reproduziu → comente o que fez e feche como "não planejada". Já consertado → aponte o commit e feche.
 4. **Nicho**: confira que não tem dado de cliente nem segredo, e que as tarefas são do nicho e não de um app só.
-   Vira `nichos/<slug>/{decisao.md, backlog.md, nicho.json}` num PR, com o teste do `init` cobrindo o nicho novo.
+   Vira `nichos/<slug>/{decisao.md, backlog.md, nicho.json, capacidades.json}` num PR, com o teste do `init` cobrindo o nicho novo.
 5. **Mudança em texto que vira ordem** (`rotina.md`, `papeis/`, `PARTIDA.md`, `CONTRIBUINDO.md`, `REVISAO.md`):
    o PR diz isso no título ("[texto de agente]") e espera o dono. Nunca junte sozinho.
 6. Feche com uma linha pro dono: quantas sugestões, quantas viraram PR, quantas foram fechadas e por quê.
