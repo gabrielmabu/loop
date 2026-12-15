@@ -737,3 +737,38 @@ test("juiz: o pacote diz se cada imagem mostra a página inteira ou só o que ca
   assert.match(momento.enquadra, /página inteira/);
   assert.match(fs.readFileSync(path.join(pacote, "PEDIDO.txt"), "utf8"), /"enquadra"/);
 });
+
+test("capacidades do ramo: o nível vem da frequência, 'tem' só conta com prova nos testes, e o portão acusa quando os pontos caem", () => {
+  const os = require("node:os");
+  const { medirCapacidades } = require("../capacidades");
+  const { julgar } = require("../portao");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "cap-"));
+  try {
+    fs.mkdirSync(path.join(dir, "test")); fs.mkdirSync(path.join(dir, "docs"));
+    fs.writeFileSync(path.join(dir, "test", "a.test.js"), "test('o aluno vê o plano', () => {})\nconferir('mensagem ao personal')");
+    const estudo = { apps: 10, capacidades: [
+      { id: "plano", apps_com: 10, estado: "tem", prova: "o aluno vê o plano" },          // essencial, com prova
+      { id: "mensagens", apps_com: 9, estado: "tem", prova: "não existe nos testes" },     // essencial, diz que tem: sem prova
+      { id: "medidas", apps_com: 8, estado: "falta", reclamada: 2 },                       // essencial, falta, reclamada
+      { id: "habitos", apps_com: 5, estado: "parcial", prova: "mensagem ao personal" },    // comum, parcial com prova
+      { id: "pagamento", apps_com: 8, estado: "bloqueado", motivo: "precisa de serviço pago" },
+      { id: "dieta", apps_com: 6, estado: "fora", motivo: "prescrição é do nutricionista" },
+      { id: "desafios", apps_com: 2, estado: "falta" },                                     // diferencial
+    ] };
+    fs.writeFileSync(path.join(dir, "docs", "capacidades.json"), JSON.stringify(estudo));
+    const m = medirCapacidades(dir, {});
+    assert.deepEqual(m.tabela.map((c) => [c.id, c.nivel, c.estado]), [["plano", "essencial", "tem"], ["mensagens", "essencial", "falta"], ["medidas", "essencial", "falta"],
+      ["habitos", "comum", "parcial"], ["pagamento", "essencial", "bloqueado"], ["dieta", "comum", "fora"], ["desafios", "diferencial", "falta"]]);
+    assert.deepEqual(m.sem_prova, ["mensagens"], "diz que tem e nenhum teste confere: conta como falta");
+    // pontos: plano 3 + habitos 2×0,5 = 4, de 3+3+3+2+1 = 12 (bloqueado e fora saem da conta)
+    assert.deepEqual([m.pontos, m.pontos_max, m.cobertura, m.essenciais_cobertas, m.essenciais], [4, 12, 33, 1, 3]);
+    // a ordem: essencial com mais apps primeiro; o comum parcial antes do diferencial
+    assert.deepEqual(m.proximas.map((x) => x.split(" ")[0]), ["mensagens", "medidas", "habitos", "desafios"]);
+    // o estudo crescer não derruba os pontos; uma prova que some, sim — e o portão acusa
+    fs.writeFileSync(path.join(dir, "test", "a.test.js"), "conferir('mensagem ao personal')");
+    const depois = medirCapacidades(dir, {});
+    const j = julgar({ produto: m }, { produto: depois });
+    assert.ok(!j.passa && j.motivos.some((x) => /capacidades do ramo \(com prova\): 4 → 1/.test(x)), j.motivos.join(" | "));
+    assert.equal(medirCapacidades(path.join(dir, "nada"), {}), null, "sem estudo: null, sem erro");
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

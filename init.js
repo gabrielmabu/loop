@@ -176,6 +176,9 @@ function init(args, raiz = process.cwd()) {
     if (n.design?.telas) cfg.design.telas = { ...n.design.telas, ...(cfg.design.telas || {}) };
     todos["loop.config.json"] = JSON.stringify(cfg, null, 2) + "\n";
     if (pronto.backlog) todos["docs/backlog.md"] = pronto.backlog;
+    // o estudo do ramo que alguém já fez neste nicho: as frequências valem; o que ESTE app tem começa do zero
+    if (pronto.capacidades) todos["docs/capacidades.json"] = JSON.stringify({ ...pronto.capacidades,
+      capacidades: (pronto.capacidades.capacidades || []).map(({ prova, ...c }) => ({ ...c, estado: c.estado === "bloqueado" || c.estado === "fora" ? c.estado : "falta" })) }, null, 2) + "\n";
     if (pronto.decisao) todos[`docs/decisoes/${new Date().toISOString().slice(0, 10)}-nicho-${pronto.slug}.md`] =
       `> **Ponto de partida do nicho** — veio de \`loop/nichos/${pronto.slug}/\` (o que outra pessoa aprendeu rodando o loop neste nicho).\n` +
       "> A montagem parte daqui: não pesquise o mercado de novo, confira. O nome e o resto podem mudar; a `docs/visao.md` do dono vence.\n\n" + pronto.decisao;
@@ -208,7 +211,8 @@ function nichoPronto(nicho) {
   if (!slug || !fs.existsSync(dir)) return null;
   const ler = (f) => { try { return fs.readFileSync(path.join(dir, f), "utf8"); } catch { return null; } };
   let ajustes = null; try { ajustes = JSON.parse(ler("nicho.json")); } catch {}
-  return { slug, decisao: ler("decisao.md"), backlog: ler("backlog.md"), ajustes };
+  let capacidades = null; try { capacidades = JSON.parse(ler("capacidades.json")); } catch {}
+  return { slug, decisao: ler("decisao.md"), backlog: ler("backlog.md"), ajustes, capacidades };
 }
 
 module.exports = { init, config, copiarMotor, nichoPronto };

@@ -14,6 +14,7 @@
 //   registrar <args>           prints, saúde, design e o registro da rodada (o antigo "evolucao")
 //   juiz <args>                o juiz cego: --preparar, --gravar, --desempate, --gravar-desempate
 //   portao [pasta]             PASSA ou VOLTA PRO DEV, comparando com a rodada anterior
+//   capacidades [--tabela]     o estudo do ramo contra os testes: cobertura, o que não tem prova e o que falta, na ordem
 //   corrida <tipo> [--…]       o diário de bordo da corrida (inicio, rodada, passo, fim_rodada, fim) + o custo medido;
 //                              grava em docs/evolucao/corrida.json e manda pro painel publicado (/corrida)
 //   mcp                        o servidor MCP (stdio), pra qualquer agente chamar o loop
@@ -21,7 +22,7 @@ const path = require("node:path");
 const fs = require("node:fs");
 const { spawnSync } = require("node:child_process");
 
-const ARQUIVOS = { site: "site.js", init: "init.js", atualizar: "init.js", doutor: "doutor.js", corrida: "corrida.js", vigia: "vigia.js", contribuir: "contribuir.js", verificar: "verificar.js", registrar: "evolucao.js", juiz: "juiz.js", portao: "portao.js", mcp: "mcp.js" };
+const ARQUIVOS = { site: "site.js", init: "init.js", atualizar: "init.js", doutor: "doutor.js", corrida: "corrida.js", vigia: "vigia.js", contribuir: "contribuir.js", verificar: "verificar.js", registrar: "evolucao.js", juiz: "juiz.js", portao: "portao.js", mcp: "mcp.js", capacidades: "capacidades.js" };
 
 function config(raiz = process.cwd()) {
   try { return JSON.parse(fs.readFileSync(path.join(raiz, "loop.config.json"), "utf8")); }
@@ -69,7 +70,7 @@ if (require.main === module) {
       for (const n of [p.entrega, p.apoio].filter(Boolean)) console.log(`\n────── ${n} (loop/papeis/${n}.md) ──────\n${textoDoPapel(n) || "(papel sem texto: escreva loop/papeis/" + n + ".md)"}`);
       process.exit(0);
     }
-    if (!ARQUIVOS[comando]) { console.error("uso: node loop/cli.js init \"<nicho>\" | atualizar | doutor | proxima | papel | verificar | registrar … | juiz … | portao [pasta] | corrida <tipo> … | vigia | site | contribuir atritos|nicho | mcp"); process.exit(2); }
+    if (!ARQUIVOS[comando]) { console.error("uso: node loop/cli.js init \"<nicho>\" | atualizar | doutor | proxima | papel | verificar | registrar … | juiz … | portao [pasta] | capacidades [--tabela] | corrida <tipo> … | vigia | site | contribuir atritos|nicho | mcp"); process.exit(2); }
     const r = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", "--disable-warning=UNDICI-EHPA", path.join(__dirname, ARQUIVOS[comando]), ...(comando === "atualizar" ? ["atualizar"] : []), ...resto],
       // o print das referências vai pelo serviço de fora (o navegador direto costuma ser barrado em nuvem) — só no registrar:
       // os outros comandos (o verificar roda os testes do projeto) não podem herdar isso

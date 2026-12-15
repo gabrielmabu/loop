@@ -1,7 +1,7 @@
 "use strict";
 // O PORTÃO: compara a rodada com a anterior e diz se ela pode fechar ou se VOLTA PRO DEV.
 // Quem decide é a regra, nunca o agente que fez a rodada (senão ele aprovaria o próprio trabalho).
-// Genérico: só olha números do rodada.json (saude, design.total, design.juiz) — não sabe que o app é de salão.
+// Genérico: só olha números do rodada.json (saude, produto, design.total, design.juiz) — não sabe que o app é de salão.
 
 // mais é pior; piorou = subiu
 const PIORA_SE_SOBE = {
@@ -19,6 +19,10 @@ const PIORA_SE_DESCE = {
   "saude.conferencias_navegador": "conferências no navegador",
   // a medida que deixa de enxergar as rotas (montadas num laço, mudadas de arquivo) zera "rotas sem teste" de graça
   "saude.rotas_api": "rotas da API que a medida enxerga",
+  // as capacidades do ramo com prova nos testes (capacidades.js): pontos absolutos — o estudo crescer não derruba;
+  // cai quando uma prova some ou um "tem" volta atrás
+  "produto.pontos": "pontos de capacidades do ramo (com prova)",
+  "produto.essenciais_cobertas": "capacidades essenciais do ramo cobertas",
 };
 
 const ler = (o, caminho) => caminho.split(".").reduce((v, k) => (v == null ? undefined : v[k]), o);
