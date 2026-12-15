@@ -679,3 +679,15 @@ test("portão: a medida que deixa de enxergar as rotas da API volta pro dev", ()
   assert.equal(j.passa, false);
   assert.match(j.motivos.join(" "), /rotas da API que a medida enxerga: 21 → 0/);
 });
+
+test("verificar: vermelho guarda a saída inteira num arquivo e diz onde", () => {
+  const { verificar } = require("../verificar");
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), "vermelho-"));
+  try {
+    const [r] = verificar([{ comando: "node -e \"for (let i = 0; i < 50; i++) console.log('linha ' + i); process.exit(1)\"" }], process.cwd(), { pasta_vermelho: pasta });
+    assert.equal(r.verde, false);
+    assert.ok(r.guardado && fs.existsSync(r.guardado), "a saída vermelha não foi guardada");
+    assert.match(fs.readFileSync(r.guardado, "utf8"), /linha 0\n[\s\S]*linha 49/);
+    assert.match(r.final, /a saída inteira ficou em /);
+  } finally { fs.rmSync(pasta, { recursive: true, force: true }); }
+});
