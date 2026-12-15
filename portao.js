@@ -17,6 +17,8 @@ const PIORA_SE_SOBE = {
 const PIORA_SE_DESCE = {
   "saude.testes_servidor": "testes do servidor",
   "saude.conferencias_navegador": "conferências no navegador",
+  // a medida que deixa de enxergar as rotas (montadas num laço, mudadas de arquivo) zera "rotas sem teste" de graça
+  "saude.rotas_api": "rotas da API que a medida enxerga",
 };
 
 const ler = (o, caminho) => caminho.split(".").reduce((v, k) => (v == null ? undefined : v[k]), o);

@@ -672,3 +672,10 @@ test("captura: { sem_rede: true } tira a internet do aparelho, pra o aviso de se
     assert.deepStrictEqual(feitos.map((f) => f.arquivo), ["sem-rede.jpg", "volta.jpg"]);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); fs.rmSync(destino, { recursive: true, force: true }); }
 });
+
+test("portão: a medida que deixa de enxergar as rotas da API volta pro dev", () => {
+  const { julgar } = require("../portao");
+  const j = julgar({ saude: { rotas_api: 21, rotas_sem_teste_aparente: 0 } }, { saude: { rotas_api: 0, rotas_sem_teste_aparente: 0 } });
+  assert.equal(j.passa, false);
+  assert.match(j.motivos.join(" "), /rotas da API que a medida enxerga: 21 → 0/);
+});
