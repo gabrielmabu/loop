@@ -824,3 +824,67 @@ test("front: o scan da guia web nas pastas do navegador vira número, e o portã
     assert.ok(julgar({ front: antes }, { front: fora }).passa, "sem rede não é piora");
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("congelar e repetir: o caso aceito vira prova — repetir diz campo por campo o que mexeu, ignora a hora e não suja um caso com outro", async () => {
+  const { congelar, repetir } = require("../congelar");
+  const { spawnSync } = require("node:child_process");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "congelar-"));
+  // um app que o loop não conhece: carrinho com total, e um preço que a gente vai "mexer" pelo ambiente
+  fs.writeFileSync(path.join(dir, "app.js"), `
+const http = require("node:http");
+const itens = [];
+const preco = Number(process.env.PRECO || 100);
+http.createServer((req, res) => {
+  res.setHeader("content-type", "application/json");
+  let corpo = ""; req.on("data", (d) => { corpo += d; }); req.on("end", () => {
+    if (req.method === "POST" && req.url === "/api/itens") { const it = { id: itens.length + 1, nome: JSON.parse(corpo).nome, preco, criado_em: new Date().toISOString() }; itens.push(it); return res.end(JSON.stringify(it)); }
+    if (req.url.startsWith("/api/itens/")) { const it = itens.find((i) => i.id == req.url.split("/").pop()); if (!it) { res.statusCode = 404; return res.end(JSON.stringify({ erro: "Esse item não existe." })); } return res.end(JSON.stringify(it)); }
+    if (req.url === "/api/total") return res.end(JSON.stringify({ total: itens.reduce((s, i) => s + i.preco, 0), quantos: itens.length }));
+    res.end("{}");
+  });
+}).listen(process.env.PORT);`);
+  const pasta = path.join(dir, "test", "congelados"); fs.mkdirSync(pasta, { recursive: true });
+  const passos = [
+    { api: { metodo: "POST", url: "/api/itens", corpo: { nome: "filtro de óleo" } }, guardar: { item: "id" } },
+    { api: { url: "/api/itens/{item}" } },
+    { api: { url: "/api/total" } },
+    { api: { url: "/api/itens/999" } },
+  ];
+  fs.writeFileSync(path.join(pasta, "carrinho.json"), JSON.stringify({ porque: "um item soma no total", passos }));
+  fs.writeFileSync(path.join(pasta, "outro.json"), JSON.stringify({ passos: [{ api: { url: "/api/total" } }] }));
+  const cfg = (preco) => ({ app: { iniciar: { comando: "node app.js", ambiente: { PORT: "{porta}", PRECO: String(preco) }, pronto: "/api/total" } }, congelar: { ignorar: ["criado_em"] } });
+  try {
+    const nunca = await repetir(cfg(100), dir, []);
+    assert.ok(nunca.every((r) => r.sem_congelar && !r.mexeu.length), "caso nunca congelado é dito, não vira verde nem vermelho");
+
+    const c = await congelar(cfg(100), dir, "carrinho");
+    assert.strictEqual(c.primeira_vez, true);
+    const gravado = JSON.parse(fs.readFileSync(path.join(pasta, "carrinho.json"), "utf8"));
+    assert.strictEqual(gravado.passos[1].resposta.corpo.criado_em, "‹ignorado›", "a hora sai da comparação, o campo fica");
+    assert.deepStrictEqual(gravado.passos[3].resposta, { status: 404, corpo: { erro: "Esse item não existe." } }, "o erro também é congelado: frase e status");
+    await congelar(cfg(100), dir, "outro");
+    assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(pasta, "outro.json"), "utf8")).passos[0].resposta.corpo, { total: 0, quantos: 0 }, "cada caso roda num app novo: o carrinho não sujou o outro");
+
+    const igual = await repetir(cfg(100), dir, []);
+    assert.deepStrictEqual(igual.map((r) => r.mexeu.length), [0, 0], "mesmo código, mesma resposta — mesmo com a hora diferente");
+
+    const mexeu = await repetir(cfg(150), dir, ["carrinho"]);
+    assert.deepStrictEqual(mexeu[0].mexeu, [
+      "passo 1 (POST /api/itens) · corpo.preco: 100 → 150",
+      "passo 2 (GET /api/itens/{item}) · corpo.preco: 100 → 150",
+      "passo 3 (GET /api/total) · corpo.total: 100 → 150",
+    ], "o que mexeu, campo por campo, com o passo e a rota");
+
+    const aceito = await congelar(cfg(150), dir, "carrinho");
+    assert.strictEqual(aceito.mudou.length, 3, "congelar de novo diz o que mudou do que estava aceito");
+    assert.strictEqual((await repetir(cfg(150), dir, ["carrinho"]))[0].mexeu.length, 0);
+
+    // pela porta única: repetir sai com 1 e diz MEXEU quando algo mudou, e com 0 dizendo "nada mexeu"
+    fs.writeFileSync(path.join(dir, "loop.config.json"), JSON.stringify(cfg(100)));
+    const r = spawnSync(process.execPath, [path.join(__dirname, "..", "cli.js"), "repetir"], { cwd: dir, encoding: "utf8" });
+    assert.strictEqual(r.status, 1, r.stdout + r.stderr); assert.match(r.stdout, /MEXEU — carrinho/); assert.match(r.stdout, /IGUAL — outro/);
+    fs.writeFileSync(path.join(dir, "loop.config.json"), JSON.stringify(cfg(150)));
+    const r2 = spawnSync(process.execPath, [path.join(__dirname, "..", "cli.js"), "repetir"], { cwd: dir, encoding: "utf8" });
+    assert.strictEqual(r2.status, 0, r2.stdout + r2.stderr); assert.match(r2.stdout, /^nada mexeu$/m);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
