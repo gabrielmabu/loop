@@ -927,3 +927,39 @@ test("espiral: uma linha só — a rodada 1 é a fatia da Montagem, cada rodada 
   const nums = [...muitas.svg.matchAll(/ d="M([\d.]+) ([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
   assert.ok(nums.every(([x, y]) => x >= 0 && x <= 720 && y >= 0 && y <= 720), "nada sai do quadro");
 });
+
+test("atritos da distribuidora: saúde entra nas subpastas e aceita a lista de rotas; --limite sem JSON; contagem e confronto na biblioteca", () => {
+  const { spawnSync, execFileSync } = require("node:child_process");
+  const { medirSaude } = require("../saude");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "saude-sub-"));
+  for (const [f, txt] of [["public/app.js", "a\nb"], ["public/js/tela.js", "a\nb\nc"], ["public/shared/dominio.js", "x"], ["public/node_modules/lib.js", "nao conta"], ["public/.oculta/x.js", "nao"], ["test/a.test.js", "fetch('/api/pedidos')"]]) {
+    fs.mkdirSync(path.dirname(path.join(dir, f)), { recursive: true }); fs.writeFileSync(path.join(dir, f), txt);
+  }
+  const s = medirSaude(dir, { pastas: ["public"], rotas: { lista: ["/api/pedidos", "/api/caixa"], prefixo: "/api/" } });
+  assert.equal(s.linhas_total, 6);
+  assert.deepEqual([s.rotas_api, s.quais_sem_teste], [2, ["/api/caixa"]]);
+
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), "loop-limite-"));
+  execFileSync("git", ["init", "-q"], { cwd: raiz });
+  require("../init").init(["distribuidora de água"], raiz);
+  const r = spawnSync(process.execPath, [path.join(raiz, "loop/cli.js"), "corrida", "inicio", "--limite", "allowed", "--zera", String(Math.round(Date.now() / 1000) + 3600), "--so-local"], { cwd: raiz, encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /limite allowed, zera às/);
+
+  const { padraoDe } = require("../padroes");
+  for (const tipo of ["contagem", "confronto"]) assert.ok(padraoDe(tipo)?.itens.length >= 5, tipo);
+  assert.doesNotMatch(fs.readFileSync(path.join(__dirname, "../PARTIDA.md"), "utf8"), /init "<o nicho[^\n]*--rodadas 3/);
+});
+
+test("design: o radio dentro de um label grande não é alvo pequeno — o alvo é o label", async (t) => {
+  let chromium; try { ({ chromium } = require("playwright")); } catch { return t.skip("sem playwright nesta máquina"); }
+  const { medirDesign } = require("../critico/design");
+  const browser = await chromium.launch();
+  try {
+    const page = await browser.newPage({ viewport: { width: 327, height: 600 } });
+    await page.setContent(`<label style="display:flex;align-items:center;min-height:48px;padding:0 12px"><input type="radio" name="p"> Pagou tudo</label>
+      <input type="checkbox" id="solto"><button style="height:20px">mini</button>`);
+    const m = await medirDesign(page, { alvo_toque_min: 48 });
+    assert.equal(m.alvos_pequenos, 2, JSON.stringify(m.quais_alvos_pequenos));
+  } finally { await browser.close(); }
+});
