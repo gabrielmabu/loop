@@ -837,7 +837,7 @@ const preco = Number(process.env.PRECO || 100);
 http.createServer((req, res) => {
   res.setHeader("content-type", "application/json");
   let corpo = ""; req.on("data", (d) => { corpo += d; }); req.on("end", () => {
-    if (req.method === "POST" && req.url === "/api/itens") { const it = { id: itens.length + 1, nome: JSON.parse(corpo).nome, preco, criado_em: new Date().toISOString() }; itens.push(it); return res.end(JSON.stringify(it)); }
+    if (req.method === "POST" && req.url === "/api/itens") { const codigo = Math.random().toString(36).slice(2, 12); const it = { id: itens.length + 1, nome: JSON.parse(corpo).nome, preco, criado_em: new Date().toISOString(), codigo, link: "http://" + req.headers.host + "/ver?c=" + codigo + "&nome=" + encodeURIComponent(JSON.parse(corpo).nome), zap: "https://wa.me/?text=" + encodeURIComponent("veja http://" + req.headers.host + "/ver?c=" + codigo) }; itens.push(it); return res.end(JSON.stringify(it)); }
     if (req.url.startsWith("/api/itens/")) { const it = itens.find((i) => i.id == req.url.split("/").pop()); if (!it) { res.statusCode = 404; return res.end(JSON.stringify({ erro: "Esse item não existe." })); } return res.end(JSON.stringify(it)); }
     if (req.url === "/api/total") return res.end(JSON.stringify({ total: itens.reduce((s, i) => s + i.preco, 0), quantos: itens.length }));
     res.end("{}");
@@ -852,7 +852,7 @@ http.createServer((req, res) => {
   ];
   fs.writeFileSync(path.join(pasta, "carrinho.json"), JSON.stringify({ porque: "um item soma no total", passos }));
   fs.writeFileSync(path.join(pasta, "outro.json"), JSON.stringify({ passos: [{ api: { url: "/api/total" } }] }));
-  const cfg = (preco) => ({ app: { iniciar: { comando: "node app.js", ambiente: { PORT: "{porta}", PRECO: String(preco) }, pronto: "/api/total" } }, congelar: { ignorar: ["criado_em"] } });
+  const cfg = (preco) => ({ app: { iniciar: { comando: "node app.js", ambiente: { PORT: "{porta}", PRECO: String(preco) }, pronto: "/api/total" } }, congelar: { ignorar: ["criado_em", "codigo"] } });
   try {
     const nunca = await repetir(cfg(100), dir, []);
     assert.ok(nunca.every((r) => r.sem_congelar && !r.mexeu.length), "caso nunca congelado é dito, não vira verde nem vermelho");
@@ -861,6 +861,8 @@ http.createServer((req, res) => {
     assert.strictEqual(c.primeira_vez, true);
     const gravado = JSON.parse(fs.readFileSync(path.join(pasta, "carrinho.json"), "utf8"));
     assert.strictEqual(gravado.passos[1].resposta.corpo.criado_em, "‹ignorado›", "a hora sai da comparação, o campo fica");
+    assert.strictEqual(gravado.passos[1].resposta.corpo.link, "{base}/ver?c=‹ignorado›&nome=filtro%20de%20%C3%B3leo", "a porta vira {base} e o código sorteado some de dentro do link — o resto do link é comparado");
+    assert.strictEqual(gravado.passos[1].resposta.corpo.zap, "https://wa.me/?text=veja%20{base}%2Fver%3Fc%3D‹ignorado›", "também dentro de texto codificado (o link do WhatsApp)");
     assert.deepStrictEqual(gravado.passos[3].resposta, { status: 404, corpo: { erro: "Esse item não existe." } }, "o erro também é congelado: frase e status");
     await congelar(cfg(100), dir, "outro");
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(pasta, "outro.json"), "utf8")).passos[0].resposta.corpo, { total: 0, quantos: 0 }, "cada caso roda num app novo: o carrinho não sujou o outro");

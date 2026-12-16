@@ -10,7 +10,9 @@
 // DE PROPÓSITO? Rode `congelar <nome>` de novo e o diff entra no commit — quem revisa vê o antes e o depois.
 //
 // loop.config.json → congelar: { pasta: "test/congelados", ignorar: ["criada_em", "atualizada_em"] }
-//   ignorar: campos que mudam a cada execução (hora, sorteio) — o valor vira "‹ignorado›", a presença do campo conta
+//   ignorar: campos que mudam a cada execução (hora, sorteio) — o valor vira "‹ignorado›", a presença do campo conta;
+//   se o valor reaparece dentro de outro texto (um link com o código), vira "‹ignorado›" ali também. O endereço do
+//   app (que muda de porta a cada vez) vira "{base}" em qualquer texto.
 //
 // Um caso (<pasta>/<nome>.json) — cada caso roda num app NOVO (app.iniciar), então um não suja o outro:
 //   { "porque": "o que este caso prova",
@@ -34,11 +36,30 @@ function trocar(v, vars) {
   if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, trocar(x, vars)]));
   return v;
 }
-// o que muda a cada execução sai da comparação, mas o campo continua tendo que existir
-function limpar(v, ignorar) {
-  if (Array.isArray(v)) return v.map((x) => limpar(x, ignorar));
-  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, ignorar.has(k) ? IGNORADO : limpar(x, ignorar)]));
-  return v;
+// o que muda a cada execução sai da comparação, mas o campo continua tendo que existir. E o valor sorteado que
+// reaparece dentro de outro texto (o código da OS no link de aprovação, o endereço do app com a porta) vira marca
+// ali também — o resto do link continua sendo comparado
+function limpar(v, ignorar, base) {
+  const sorteados = new Set();
+  const colher = (x) => {
+    if (Array.isArray(x)) return x.forEach(colher);
+    if (x && typeof x === "object") for (const [k, y] of Object.entries(x)) {
+      if (ignorar.has(k) && (typeof y === "string" || typeof y === "number") && String(y).length >= 4) sorteados.add(String(y)); else colher(y);
+    }
+  };
+  colher(v);
+  const marcas = [...sorteados].sort((a, b) => b.length - a.length);
+  const texto = (t) => {
+    let r = base ? t.split(base).join("{base}").split(encodeURIComponent(base)).join("{base}") : t;
+    for (const m of marcas) r = r.split(m).join(IGNORADO).split(encodeURIComponent(m)).join(IGNORADO);
+    return r;
+  };
+  const andar = (x) => {
+    if (Array.isArray(x)) return x.map(andar);
+    if (x && typeof x === "object") return Object.fromEntries(Object.entries(x).map(([k, y]) => [k, ignorar.has(k) ? IGNORADO : andar(y)]));
+    return typeof x === "string" ? texto(x) : x;
+  };
+  return andar(v);
 }
 
 // a diferença campo por campo, em frases curtas: "corpo.total: 12000 → 15000"
@@ -68,7 +89,7 @@ async function rodarCaso(caso, cfg, raiz) {
       const texto = await r.text();
       let corpo; try { corpo = JSON.parse(texto); } catch { corpo = texto; }
       for (const [variavel, caminho] of Object.entries(p.guardar || {})) vars[variavel] = pegar(corpo, caminho);
-      saidas.push({ status: r.status, corpo: limpar(corpo, ignorar) });
+      saidas.push({ status: r.status, corpo: limpar(corpo, ignorar, app.base) });
     }
     return saidas;
   } finally { app.parar(); }
