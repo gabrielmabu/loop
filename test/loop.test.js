@@ -895,3 +895,35 @@ http.createServer((req, res) => {
     assert.strictEqual(r3.status, 0); assert.match(r3.stdout, /^nada mexeu$/m); assert.match(r3.stdout, /congele o fluxo principal/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("espiral: uma linha só — a rodada 1 é a fatia da Montagem, cada rodada seguinte uma volta, colorida onde o agente trabalhou", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "evolucao.html"), "utf8");
+  const bloco = html.match(/<script id="loop-espiral">([\s\S]*?)<\/script>/)[1];
+  const mod = { exports: {} };
+  new Function("module", bloco)(mod);
+  const { desenhar } = mod.exports;
+  assert.strictEqual(desenhar([]), null, "sem rodada, sem espiral");
+  const rods = [
+    { papel: "Montagem", titulo: "Montagem", cobertura: 26 },
+    { papel: "Dev + Produto", titulo: "Orçamento <b>já</b>", cobertura: 30 },
+    { papel: "Dev + Teste", titulo: "Sem medida" }, // sem cobertura: fica com a da anterior
+    { papel: "dev + juiz", titulo: "Papel novo", cobertura: 40 },
+  ];
+  const e = desenhar(rods);
+  assert.deepStrictEqual(e.papeis.slice(0, 6), ["Montagem", "Dev", "Teste", "Produto", "Designer", "Arquiteto"], "a Montagem é a primeira fatia, à direita do início");
+  assert.strictEqual(e.papeis[6], "Juiz", "papel que não está na lista ganha fatia própria");
+  assert.deepStrictEqual(e.cobertura, [26, 30, 30, 40]);
+  const da = (i) => e.trechos.filter((t) => t.i === i);
+  assert.deepStrictEqual(da(0).map((t) => [t.q, t.aceso]), [["Montagem", true]], "a rodada 1 ocupa só a fatia da Montagem");
+  assert.strictEqual(da(1).length, e.papeis.length, "cada rodada seguinte é uma volta inteira");
+  assert.strictEqual(da(1)[0].q, "Dev", "e começa no Dev");
+  assert.deepStrictEqual(da(1).filter((t) => t.aceso).map((t) => t.q).sort(), ["Dev", "Produto"]);
+  assert.deepStrictEqual(da(3).filter((t) => t.aceso).map((t) => t.q).sort(), ["Dev", "Juiz"], "o papel vem sem diferença de maiúscula");
+  assert.match(e.svg, /Orçamento &lt;b&gt;já&lt;\/b&gt;/, "o título da rodada entra escapado no SVG");
+  assert.doesNotMatch(e.svg, /<b>/);
+  assert.deepStrictEqual(e.legenda.map((x) => [x.papel, x.voltas]), [["Montagem", 1], ["Dev", 3], ["Teste", 1], ["Produto", 1], ["Juiz", 1]], "a legenda só traz quem trabalhou, com as voltas de cada um");
+  // muitas rodadas: a espiral continua cabendo no quadro
+  const muitas = desenhar(Array.from({ length: 80 }, (_, i) => ({ papel: i ? "Dev + Teste" : "Montagem", cobertura: i })));
+  const nums = [...muitas.svg.matchAll(/ d="M([\d.]+) ([\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.ok(nums.every(([x, y]) => x >= 0 && x <= 720 && y >= 0 && y <= 720), "nada sai do quadro");
+});

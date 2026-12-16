@@ -57,6 +57,11 @@
   .atalhos a span{font-weight:400;font-size:.8rem;color:var(--suave)}
   .atalhos a:hover{border-color:var(--marca)}
   details.gestao summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+  #espiral svg{width:100%;height:auto;display:block;max-width:560px;margin:0 auto}
+  #espiral .volta{cursor:pointer}
+  .espiral-rodada{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--linha);padding-top:10px;margin-top:6px}
+  .espiral-legenda{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:4px 12px;font-size:.85rem;margin-top:8px}
+  .espiral-legenda span.cor{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -68,6 +73,13 @@
   <section class="cartao">
     <h2 style="margin-top:0">A corrida, ao vivo</h2>
     <div data-corrida="/corrida"></div>
+  </section>
+  <section class="cartao" id="espiral-cartao" hidden>
+    <h2 style="margin-top:0">A corrida, volta a volta</h2>
+    <p class="suave">Uma linha só: cada volta é uma rodada, e quanto mais o app cobre do que o ramo faz, mais perto do centro. Na fatia de cada agente, a linha tem a cor dele nas rodadas em que ele trabalhou. Toque numa volta.</p>
+    <div id="espiral"></div>
+    <div class="espiral-rodada" id="espiral-rodada"></div>
+    <div class="espiral-legenda" id="espiral-legenda"></div>
   </section>
   <section class="cartao" id="atalhos-app" hidden>
     <h2 style="margin-top:0">O app agora, na versão mais recente</h2>
@@ -84,6 +96,85 @@
   <div id="vista"><p class="vazio">Carregando…</p></div>
 </main>
 <dialog id="zoom"><img alt=""></dialog>
+<script id="loop-espiral">
+// A CORRIDA EM ESPIRAL: uma linha só, do início (rodada 1, na borda) até agora (perto do centro). Cada volta é uma
+// rodada; o raio no fim dela é a distância até a meta (a cobertura do ramo, produto.cobertura). O círculo é dividido em
+// fatias, uma por agente: a linha tem a cor do agente nas rodadas em que ele trabalhou, e é um fio cinza nas outras.
+// A primeira fatia é a da Montagem: a rodada 1 ocupa só ela, e cada rodada seguinte vai do Dev até a Montagem da volta
+// seguinte. Entra: as rodadas da mais ANTIGA pra mais nova, { papel, titulo, data, cobertura }. Sai: o SVG em texto.
+(function (raiz) {
+  const CORES = { Montagem: "#6B665E", Dev: "#2457C5", Teste: "#D9680B", Produto: "#0B7A5C", Designer: "#B8327E", Arquiteto: "#5B43C9" };
+  const EXTRAS = ["#0E7490", "#A16207", "#BE123C", "#4D7C0F", "#7C3AED"];
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  const nomeDoPapel = (x) => { const t = x.trim().split(/\s+/)[0] || ""; return t.charAt(0).toUpperCase() + t.slice(1).toLowerCase(); };
+  const quem = (papel) => String(papel || "").split("+").map(nomeDoPapel).filter(Boolean);
+  function desenhar(rodadas) {
+    const N = rodadas.length;
+    if (!N) return null;
+    // as fatias: as seis de sempre e, depois, qualquer outro papel que apareceu (na ordem em que apareceu)
+    const papeis = Object.keys(CORES);
+    for (const r of rodadas) for (const q of quem(r.papel)) if (!papeis.includes(q)) papeis.push(q);
+    const cor = (q) => CORES[q] || EXTRAS[(papeis.indexOf(q) - 6) % EXTRAS.length];
+    // rodada sem a medida do ramo fica com a cobertura da anterior (não inventa distância)
+    let ultima = 0;
+    const cob = rodadas.map((r) => { const c = Number(r.cobertura); if (Number.isFinite(c)) ultima = Math.max(0, Math.min(100, c)); return ultima; });
+    const CX = 360, CY = 360, F = 1 / papeis.length, passo = Math.min(6, 110 / Math.max(1, N - 1));
+    const comeco = (i) => (i === 0 ? 0 : F + (i - 1)), fimDe = (i) => F + i;
+    const raioFim = (i) => 58 + (100 - cob[i]) * 1.4 + (N - 1 - i) * passo, raioIni = raioFim(0) + 4;
+    const raioEm = (t) => {
+      if (t <= F) return raioIni + (raioFim(0) - raioIni) * (t / F);
+      const i = Math.min(N - 1, Math.max(1, Math.ceil(t - F - 1e-9)));
+      return raioFim(i - 1) + (raioFim(i) - raioFim(i - 1)) * (t - comeco(i));
+    };
+    const ponto = (r, a) => [CX + r * Math.sin(a), CY - r * Math.cos(a)];
+    const fmt = (p) => p[0].toFixed(1) + " " + p[1].toFixed(1);
+    const noT = (t) => ponto(raioEm(t), 2 * Math.PI * t);
+    const espaco = (t) => {
+      const e = Math.min(t >= 1 ? raioEm(t - 1) - raioEm(t) : Infinity, t + 1 <= fimDe(N - 1) ? raioEm(t) - raioEm(t + 1) : Infinity);
+      return Number.isFinite(e) ? e : 6;
+    };
+    const grossura = (i) => Math.max(1.4, Math.min(4.2, 0.72 * Math.min(espaco((comeco(i) + fimDe(i)) / 2), espaco(comeco(i) + 0.01), espaco(fimDe(i) - 0.01))));
+    const trecho = (t0, t1) => { const n = Math.max(6, Math.ceil((t1 - t0) / 0.008)), pts = []; for (let k = 0; k <= n; k++) pts.push(noT(t0 + (t1 - t0) * k / n)); return "M" + pts.map(fmt).join(" L"); };
+    let svg = `<svg viewBox="0 0 720 720" role="img" aria-label="Espiral das ${N} rodadas: cada volta passa pelas fatias dos agentes, colorida onde o agente trabalhou">`;
+    const fatia = 2 * Math.PI / papeis.length;
+    papeis.forEach((q, k) => {
+      const a0 = k * fatia, a1 = (k + 1) * fatia, arco = [];
+      for (let s = 0; s <= 12; s++) arco.push(ponto(352, a0 + (a1 - a0) * s / 12));
+      const m = ponto(raioIni + 30, (a0 + a1) / 2);
+      svg += `<path d="M${CX} ${CY} L${arco.map(fmt).join(" L")} Z" fill="${k % 2 ? "#FAF9F6" : "#FFFFFF"}"/>`;
+      svg += `<text x="${m[0].toFixed(1)}" y="${(m[1] + 4).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="${cor(q)}">${esc(q)}</text>`;
+    });
+    const trechos = [];
+    rodadas.forEach((r, i) => {
+      const fez = quem(r.papel);
+      let t = comeco(i);
+      while (t < fimDe(i) - 1e-9) {
+        const fim = Math.min(fimDe(i), (Math.floor(t / F + 1e-9) + 1) * F);
+        const q = papeis[Math.floor(((t + 1e-9) % 1) / F) % papeis.length], aceso = fez.includes(q);
+        trechos.push({ i, q, aceso });
+        svg += `<path d="${trecho(t, fim)}" fill="none" stroke="${aceso ? cor(q) : "#D9D5CC"}" stroke-width="${(aceso ? grossura(i) : 1.1).toFixed(1)}" data-rodada="${i}"/>`;
+        t = fim;
+      }
+    });
+    rodadas.forEach((r, i) => { svg += `<path class="volta" d="${trecho(comeco(i), fimDe(i))}" fill="none" stroke="#000" stroke-opacity="0" stroke-width="${(2 * grossura(i) + 2).toFixed(1)}" pointer-events="stroke" data-rodada="${i}"><title>Rodada ${i + 1}: ${esc(r.titulo || "")}</title></path>`; });
+    // os números dentro da primeira fatia (Montagem), em cima da linha de cada rodada; muitas rodadas: de tantas em tantas
+    const cada = Math.ceil(N / 30);
+    rodadas.forEach((r, i) => {
+      if (i % cada && i !== N - 1) return;
+      const p = noT((i === 0 ? 0 : i) + F * (i % 2 ? 0.7 : 0.3));
+      svg += `<text x="${p[0].toFixed(1)}" y="${(p[1] + 3.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#3F3B35" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">${i + 1}</text>`;
+    });
+    const p0 = noT(0), pf = noT(fimDe(N - 1));
+    svg += `<circle cx="${p0[0].toFixed(1)}" cy="${p0[1].toFixed(1)}" r="5" fill="#1C1C1A"/><text x="${(p0[0] - 9).toFixed(1)}" y="${(p0[1] - 8).toFixed(1)}" text-anchor="end" font-size="12" font-weight="600">início</text>`;
+    svg += `<circle cx="${pf[0].toFixed(1)}" cy="${pf[1].toFixed(1)}" r="5" fill="#1C1C1A"/><text x="${(pf[0] + 9).toFixed(1)}" y="${(pf[1] + 14).toFixed(1)}" font-size="12" font-weight="600" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">agora</text>`;
+    svg += `<circle cx="${CX}" cy="${CY}" r="32" fill="#1C1C1A"/><text x="${CX}" y="${CY - 4}" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF" letter-spacing="1">META</text><text x="${CX}" y="${CY + 11}" text-anchor="middle" font-size="12" font-weight="700" fill="#FFFFFF">100%</text></svg>`;
+    const legenda = papeis.map((q) => ({ papel: q, cor: cor(q), voltas: rodadas.filter((r) => quem(r.papel).includes(q)).length })).filter((x) => x.voltas);
+    return { svg, papeis, legenda, trechos, cobertura: cob };
+  }
+  const api = { desenhar, quem };
+  if (typeof module === "object" && module.exports) module.exports = api; else raiz.LOOP_ESPIRAL = api;
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
 <script src="/corrida/widget.js"></script>
 <script>
 // onde moram os dados: servido pelo app (painel.js) ou estático (GitHub Pages, gerado por `loop site`)
@@ -236,6 +327,27 @@ function mostrarDossie(papel) {
     ...(minhas.length ? minhas.map(cartaoRodada) : [el("p", { class: "vazio" }, "Esta mesa ainda não rodou.")])].filter(Boolean));
 }
 
+// a espiral no alto: as rodadas vêm da mais nova pra mais antiga no índice, e ela desenha da mais antiga
+function mostrarEspiral() {
+  const rods = dados.rodadas.slice().reverse().map((r) => ({ papel: r.papel, titulo: r.titulo, data: r.data, cobertura: r.produto?.cobertura }));
+  const e = window.LOOP_ESPIRAL && window.LOOP_ESPIRAL.desenhar(rods);
+  if (!e) return;
+  const caixa = document.getElementById("espiral");
+  caixa.innerHTML = e.svg; // o SVG é montado aqui, com todo texto das rodadas escapado
+  const detalhe = document.getElementById("espiral-rodada");
+  const escolher = (i, destacar = true) => {
+    const r = rods[i], ganho = i ? e.cobertura[i] - e.cobertura[i - 1] : null;
+    detalhe.replaceChildren(el("strong", {}, `Rodada ${i + 1} · ${r.titulo || ""}`),
+      el("span", { class: "suave" }, `${hora(r.data)} · ${r.papel} · ${e.cobertura[i]}% do ramo` + (ganho === null ? "" : ganho > 0 ? ` (+${ganho})` : " (igual)")));
+    // ao abrir, tudo cheio; o toque numa volta apaga um pouco as outras, pra ela saltar
+    caixa.querySelectorAll("path[data-rodada]:not(.volta)").forEach((p) => p.setAttribute("stroke-opacity", !destacar || p.dataset.rodada === String(i) ? "1" : ".45"));
+  };
+  caixa.querySelectorAll("path.volta").forEach((p) => p.addEventListener("click", () => escolher(Number(p.dataset.rodada))));
+  escolher(rods.length - 1, false);
+  document.getElementById("espiral-legenda").replaceChildren(...e.legenda.map((x) => el("div", {}, el("span", { class: "cor", style: `background:${x.cor}` }), el("strong", {}, x.papel), " ", el("span", { class: "suave" }, plural(x.voltas, "volta", "voltas")))));
+  document.getElementById("espiral-cartao").hidden = false;
+}
+
 function mostrarTempo() { vista.replaceChildren(...(dados.rodadas.length ? dados.rodadas.map(cartaoRodada) : [el("p", { class: "erro" }, "Ainda não há rodadas registradas.")])); }
 
 function render() {
@@ -256,6 +368,7 @@ window.addEventListener("hashchange", render);
   await projetoPronto;
   try { dados.rodadas = await api(EVO.arquivos + "/indice.json"); } catch { dados.rodadas = []; }
   try { dados.escritorio = await api(EVO.arquivos + "/escritorio.json"); } catch {}
+  mostrarEspiral();
   render();
 })();
 </script>
