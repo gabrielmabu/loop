@@ -58,6 +58,8 @@ function config({ nicho, nome, quemUsa, repositorio, ramo, rodadas }) {
     // a MONTAGEM preenche: os comandos que dizem "verde" e como o loop vê o app
     verificar: [],
     app: {},
+    // casos da API congelados (node loop/cli.js congelar <nome>); o repetir entra no verificar desde a montagem
+    congelar: { pasta: "test/congelados", ignorar: ["criada_em", "atualizada_em", "criado_em", "atualizado_em"], _ignorar: "campos que mudam a cada execução (hora, código sorteado): o campo tem que existir, o valor não entra na comparação" },
     saude: { arquivos: ["server.js"], pastas: ["src", "lib", "public"], rotas: { arquivo: "server.js", padrao: "app\\.(?:get|post|put|delete|patch)\\(\"([^\"]+)\"", prefixo: "/api/", pedacos_ignorados: ["api"] }, extensoes: ["js", "ts", "html", "css"], ignorar: [], limite_linhas: 600, testes: "test", contar: { testes_servidor: "^test\\(", conferencias_navegador: "^\\s*(await\\s+)?conferir\\(" } },
     design: {
       preset: "material3", tokens: null, figma: null, visuais: [],

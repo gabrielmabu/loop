@@ -46,6 +46,11 @@ dono ou por outro agente) é o **orquestrador** de uma corrida:
    chave do painel e o que parecer token; e não ponha dado de cliente de verdade em atrito.
 4. **PARAR** → acabou a corrida (`loop corrida fim --motivo "<o que o proxima disse>" --sessao '<get_session>'`). Meta atingida: diga ao dono. Travada: abra issue `defeito` com o item e o que as
    rodadas tentaram, e diga ao dono.
+4a. **Limite de uso do plano perto** (o `get_session` traz `rate_limit_info` com status `allowed_warning`, ou o
+   painel mostra o percentual alto): não comece outra rodada. Feche a que está aberta como sempre (commit só com
+   `loop verificar` verde), depois `loop corrida fim --motivo "limite de uso do plano" --sessao '<get_session>'` e o
+   Passo 3. Parar SEM o `corrida fim` faz a corrida parecer caída, e o vigia chama o arquiteto à toa. A tarefa de
+   hora em hora recomeça quando o limite voltar.
 5. Limite: nenhum por padrão — a corrida vai até a meta. Se o dono pôs `config.ciclo.max_rodadas_por_corrida`, o
    `loop proxima` diz PARAR nele. O agendamento recomeça a próxima corrida de
    onde esta parou — o despertador só existe pra isso, não pra ditar o ritmo.

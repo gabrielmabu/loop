@@ -28,7 +28,11 @@ a ver, testar e medir ele. Ela pode levar mais de uma rodada; cada uma termina c
    de quem usa no Chromium do Playwright, a 327px, terminando com a frase `tudo certo`). O e2e mora na pasta de
    testes (`test/e2e.js`, fora do padrão do `npm test`): é lá que a saúde conta as conferências. Depois escreva no
    `loop.config.json`:
-   - `verificar`: `[{"comando":"npm test","verde":"^# fail 0$"},{"comando":"npm run e2e","verde":"tudo certo"}]`;
+   - `verificar`: `[{"comando":"npm test","verde":"^# fail 0$"},{"comando":"npm run e2e","verde":"tudo certo"},{"comando":"node loop/cli.js repetir","verde":"^nada mexeu$"}]`
+     (o último repete os casos congelados da API; sem caso nenhum ele já sai verde). Congele UM caso do fluxo principal
+     antes de fechar a montagem: os passos em `test/congelados/<nome>.json` (o formato está no topo de
+     `loop/congelar.js`), `node loop/cli.js repetir --ver <nome>`, leia, e `node loop/cli.js congelar <nome>`.
+     Campo que muda a cada execução (hora, código sorteado) vai em `congelar.ignorar`;
    - `app`: `iniciar` (`comando`, `ambiente` com `PORT:"{porta}"`, `pronto`), `aparelhos` (celular **327×740**, a mesma largura do e2e e da régua — é nela que o design é medido) e
      `telas` com os `passos` de cada uma (ver o contrato 6 em `loop/PROTOCOLO.md` e o exemplo em `loop/exemplos/`);
    - `design.telas`: o nome de cada tela → a tarefa dela na biblioteca (`node -e "console.log(Object.keys(require('./loop/padroes').PADROES||{}))"`).

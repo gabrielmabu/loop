@@ -9,6 +9,9 @@ cortado, rolagem lateral, letra fora da escala, espaço fora da grade, cor fora 
    de padrões (`loop/padroes.js`, pela TAREFA de cada tela em `config.design.telas`, mais o acabamento visual em
    `config.design.acabamento`), as referências fixas (`config.design.visuais`), as galerias de imagem
    (`config.design.busca.galerias`) e a busca de sites (bônus). Você não escolhe nem acrescenta referência.
+   **Na nuvem as galerias costumam não chegar** (a rede da sessão recusa os serviços de print com 403): o `registrar`
+   guarda o motivo em `design.referencia.avisos` do `rodada.json` e segue só com a biblioteca de padrões. Não é atrito novo, não tente outro
+   caminho: julgue pela biblioteca e pelas referências fixas.
 3. **Quem responde a biblioteca é o JUIZ CEGO** — ver `loop/papeis/juiz.md`. O placar julga pelo juiz, nunca pela
    sua opinião.
 3a. **A régua de plataforma**: antes de propor, leia `DISABLE_TELEMETRY=1 npx -y modern-web-guidance@latest retrieve "form-factor-adaptation,accessibility"`

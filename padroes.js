@@ -19,12 +19,12 @@ const PADROES = {
     ],
   },
   "painel-operador": {
-    nome: "Painel de quem opera (andar a fila, atender, dar baixa)",
+    nome: "Painel de quem opera (andar a fila, atender, dar baixa, uma lista de trabalho)",
     itens: [
-      ["A ação mais frequente (chamar o próximo) é o maior botão da tela, no alcance do polegar, sem rolar", "M3: botão de ênfase alta; HIG: alcance"],
+      ["A ação mais frequente DESTA tela é a mais fácil de tocar: o maior botão, no alcance do polegar, sem rolar. Numa lista de trabalho sem ação de lote (pátio, estoque), vale abrir o item com um toque na linha inteira", "M3: botão de ênfase alta; HIG: alcance"],
       ["Cada item da lista tem UMA ação principal destacada; as outras são secundárias e menores", "M3: hierarquia de botões"],
       ["Ação que não se desfaz pede confirmação ou oferece desfazer", "NN: prevenção de erro; M3: snackbar com desfazer"],
-      ["O estado atual (quem está sendo atendido, quantos esperam) se lê de relance, no topo", "NN: visibilidade do status"],
+      ["O estado atual (quem está sendo atendido, quantos esperam, quantos há em cada etapa) se lê de relance, no topo", "NN: visibilidade do status"],
       ["A lista longa não empurra a ação principal pra fora da tela", "M3: botão fixo / barra inferior"],
       ["Alvos de toque de pelo menos 48px e separados entre si", "M3; WCAG 2.5.8"],
       ["A lista é compacta: dá pra ver vários itens numa tela de celular sem rolar, e os botões grandes ficam só no item em que se está agindo agora", "M3: listas e densidade; NN: divulgação progressiva"],
@@ -65,7 +65,7 @@ const PADROES = {
     ],
   },
   "tela-publica": {
-    nome: "Tela pública de parede (TV, totem de leitura)",
+    nome: "Tela de PAREDE (TV, totem de leitura a distância) — a página que o cliente abre no próprio celular é pagina-do-cliente",
     itens: [
       ["Lê-se a 3 metros: o texto principal é enorme e o contraste é alto", "WCAG 1.4.3; legibilidade a distância"],
       ["A chamada importante (próximo atendido) domina a tela e chama atenção quando muda", "M3: ênfase; NN: visibilidade do status"],
@@ -110,6 +110,26 @@ const PADROES = {
       ["O total aparece sempre, perto da lista, e muda na hora quando um item entra ou sai", "NN: visibilidade do status"],
       ["Tirar um item pede confirmação ou oferece desfazer, e o botão de tirar é menor que o de seguir", "NN: prevenção de erro; M3: hierarquia de botões"],
       ["A ação que avança a etapa (enviar, aprovar, concluir) é UMA só, destacada, e diz pra qual etapa vai", "M3: botão de ênfase alta; NN: correspondência com o mundo real"],
+    ],
+  },
+  "pagina-do-cliente": {
+    nome: "Página do cliente (ele abre um link no próprio celular, decide e confirma: aprovar orçamento, ver pedido)",
+    itens: [
+      ["Diz de quem vem e do que se trata no topo (o nome do negócio, o que está sendo pedido), sem login nem cadastro", "NN: correspondência com o mundo real; confiança"],
+      ["O que se decide (o valor, a data, os itens) se lê inteiro antes do botão, em letra de celular", "NN: reconhecer em vez de lembrar"],
+      ["A decisão são no máximo dois botões com o verbo (\"Aprovar orçamento\", \"Recusar\"), e o principal se destaca", "M3: hierarquia de botões; GOVUK: botões"],
+      ["Depois de decidir, a página diz o que ficou registrado e o que acontece agora; abrir o link de novo mostra a mesma resposta", "NN: visibilidade do status; prevenção de erro"],
+      ["Link vencido ou que não existe vira frase que diz o que fazer (falar com o negócio), nunca página de erro", "NN: ajudar a se recuperar"],
+    ],
+  },
+  "linha-do-tempo": {
+    nome: "Linha do tempo de leitura (histórico de um veículo, de um cliente, de um pedido)",
+    itens: [
+      ["O mais novo vem primeiro, e cada registro diz QUANDO em data que se lê (\"12/03/2026\", \"há 3 meses\")", "NN: correspondência com o mundo real"],
+      ["Cada registro se lê de relance numa linha ou duas: o que foi feito e quanto custou, alinhados", "M3: listas; escala tipográfica"],
+      ["O resumo (quantas vezes, total gasto, a última visita) aparece no topo, antes da lista", "NN: visibilidade do status"],
+      ["Tocar num registro leva ao detalhe dele; a tela em si não tem botão de editar", "NN: consistência"],
+      ["Sem registro nenhum, a tela diz isso em frase e o que fazer, em vez de uma lista vazia", "NN: estados vazios"],
     ],
   },
   "pagina-inicial": {

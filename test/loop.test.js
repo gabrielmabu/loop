@@ -532,7 +532,8 @@ test("o limite de rodadas da corrida é do código; o portão diz o que mediu; t
   const j = julgar({ saude: { testes_servidor: 9, rotas_sem_teste_aparente: 1 } }, { saude: { testes_servidor: 12, rotas_sem_teste_aparente: 1 } });
   assert.ok(j.passa); assert.ok(j.medido.includes("testes do servidor 9 → 12") && j.medido.includes("rotas sem teste 1"));
   const { PADROES } = require("../padroes");
-  for (const t of ["ranking", "conteudo-detalhe", "confirmar-presenca", "ficha-editavel"]) assert.ok(PADROES[t]?.itens.length >= 4, t);
+  for (const t of ["ranking", "conteudo-detalhe", "confirmar-presenca", "ficha-editavel", "pagina-do-cliente", "linha-do-tempo"]) assert.ok(PADROES[t]?.itens.length >= 4, t);
+  assert.doesNotMatch(PADROES["painel-operador"].itens[0][0], /chamar o próximo/, "lista de trabalho (pátio, estoque) não é fila: o item vale pra ação desta tela");
 });
 
 test("sem teto de rodadas por padrão (decisão do dono): a corrida vai até a meta — o teto só existe se alguém puser", () => {
@@ -888,5 +889,9 @@ http.createServer((req, res) => {
     fs.writeFileSync(path.join(dir, "loop.config.json"), JSON.stringify(cfg(150)));
     const r2 = spawnSync(process.execPath, [path.join(__dirname, "..", "cli.js"), "repetir"], { cwd: dir, encoding: "utf8" });
     assert.strictEqual(r2.status, 0, r2.stdout + r2.stderr); assert.match(r2.stdout, /^nada mexeu$/m);
+    // projeto novo, sem caso nenhum: verde (a marca do verificar casa), mas diz que falta congelar
+    fs.rmSync(pasta, { recursive: true, force: true });
+    const r3 = spawnSync(process.execPath, [path.join(__dirname, "..", "cli.js"), "repetir"], { cwd: dir, encoding: "utf8" });
+    assert.strictEqual(r3.status, 0); assert.match(r3.stdout, /^nada mexeu$/m); assert.match(r3.stdout, /congele o fluxo principal/);
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

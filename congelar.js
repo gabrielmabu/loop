@@ -154,7 +154,7 @@ if (require.main === module) {
       return 0;
     }
     const res = await repetir(cfg, raiz, resto);
-    if (!res.length) { console.log(`nenhum caso em ${path.relative(raiz, pasta(cfg, raiz))}/ — nada mexeu (não há o que repetir)`); return 0; }
+    if (!res.length) { console.log(`nenhum caso em ${path.relative(raiz, pasta(cfg, raiz))}/ ainda (congele o fluxo principal: node loop/cli.js congelar <nome>)\nnada mexeu`); return 0; }
     for (const r of res) console.log(r.sem_congelar ? `SEM CONGELAR — ${r.nome}: rode \`node loop/cli.js congelar ${r.nome}\`` : r.mexeu.length ? `MEXEU — ${r.nome}${r.porque ? ` (${r.porque})` : ""}\n  ${r.mexeu.slice(0, 20).join("\n  ")}${r.mexeu.length > 20 ? `\n  … e mais ${r.mexeu.length - 20}` : ""}` : `IGUAL — ${r.nome}`);
     const mexeu = res.filter((r) => r.mexeu.length);
     console.log(mexeu.length ? `\nMEXEU em ${mexeu.length} caso(s). Foi de propósito? \`node loop/cli.js congelar <nome>\` aceita o novo e o diff vai no commit. Não foi? É regressão: conserte o código.` : "nada mexeu");
