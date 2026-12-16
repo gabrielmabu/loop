@@ -48,9 +48,16 @@ dono ou por outro agente) é o **orquestrador** de uma corrida:
      voltar vazia na nuvem (o buscador pede prova de humano). Olhe `design.referencia.avisos` da última rodada com
      designer: falhou, ou ainda não há nenhum `{"site": …}` em `config.design.visuais`? Faça VOCÊ a busca, com a
      ferramenta de busca na web da sessão, usando exatamente as palavras de `config.design.busca.telas` (nunca
-     outras). Por tela, o primeiro resultado que seja a página de um produto do ramo (fora loja de app, rede social,
-     vídeo, enciclopédia, PDF), um por domínio, vira `{"site":"<url>","nome":"<tela> — <domínio>","consulta":"<as palavras>"}`
-     em `config.design.visuais`. Commit "referências da busca". O print sai no `registrar` da rodada; se a rede
+     outras; sem resultado que sirva, uma segunda vez com as mesmas palavras + `app screenshots`, e só).
+     **Referência é a TELA do produto funcionando, não a propaganda dele.** O print de um site é só o alto da página
+     na largura de celular: página de vendas ("Começar agora", "Fale com um consultor", foto, vídeo) não serve, nem
+     preço, blog, notícia, rede social, vídeo, enciclopédia ou PDF. Abra os primeiros resultados (até 5 por tela,
+     com a ferramenta de ler página) e fique com o primeiro que MOSTRA a tela que faz aquela tarefa, nesta ordem:
+     1. a imagem da tela publicada pelo produto (o endereço da imagem, .png/.jpg/.webp — o print de "funcionalidades",
+        da ajuda, da documentação, ou da página do app na loja) → `{"imagem":"<url da imagem>","nome":"<tela> — <domínio>","consulta":"<as palavras>"}`;
+     2. uma página cujo ALTO já é a tela do app (demonstração, ajuda com print no topo) → `{"site":"<url>",…}`.
+     Um por tela e um por domínio, em `config.design.visuais`; nenhum que mostre a tela? Nada pra essa tela — melhor
+     sem referência que com propaganda. Commit "referências da busca". O print sai no `registrar` da rodada; se a rede
      recusar o print (aviso "referência visual N não veio … 403"), peça ao dono, UMA vez por projeto, que libere na
      rede da sessão `api.microlink.io` e `iad.microlink.io` (o serviço de print; na nuvem, pela ferramenta que pede
      mudança do ambiente, se houver) — e siga com a biblioteca enquanto isso.

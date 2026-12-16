@@ -963,3 +963,26 @@ test("design: o radio dentro de um label grande não é alvo pequeno — o alvo 
     assert.equal(m.alvos_pequenos, 2, JSON.stringify(m.quais_alvos_pequenos));
   } finally { await browser.close(); }
 });
+
+test("referência por imagem de tela: direto quando a rede deixa, e pelo serviço de print quando recusa", async () => {
+  const http = require("node:http");
+  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47]), Buffer.alloc(3000, 1)]);
+  const srv = http.createServer((req, res) => {
+    if (req.url.startsWith("/tela.png")) { res.setHeader("content-type", "image/png"); return res.end(png); }
+    if (req.url.startsWith("/microlink/")) { res.setHeader("content-type", "application/json"); return res.end(JSON.stringify({ data: { screenshot: { url: `http://127.0.0.1:${srv.address().port}/tela.png?via=print` } } })); }
+    res.statusCode = 403; res.end("recusado");
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${srv.address().port}`;
+  const antes = { ...process.env };
+  Object.assign(process.env, { LOOP_PRINT_DIRETO: "0", MICROLINK_BASE: `${base}/microlink`, MSHOTS_BASE: `${base}/nada` });
+  try {
+    const { baixarVisuais } = require("../critico/referencias");
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ref-img-"));
+    const r = await baixarVisuais({ visuais: [{ imagem: `${base}/tela.png`, nome: "Pedido — a" }, { imagem: `${base}/recusada.png`, nome: "Pedido — b" }] }, dir);
+    assert.deepEqual(r.avisos, []);
+    assert.equal(r.feitos[0].origem, `${base}/tela.png`);
+    assert.match(r.feitos[1].origem, /via Microlink/);
+    assert.ok(fs.statSync(path.join(dir, "ref-2.png")).size > 2000);
+  } finally { process.env = antes; srv.close(); }
+});
